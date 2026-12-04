@@ -1,0 +1,56 @@
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
+
+import type { ChordStyle } from "@/lib/music/chords"
+import type { Notation } from "@/lib/music/notes"
+
+export type KeyboardSize = 25 | 37 | 49 | 61 | 76 | 88
+export type KeyLabels = "none" | "c" | "all"
+export type DockHeight = "sm" | "md" | "lg"
+
+export const KEYBOARD_RANGES: Record<KeyboardSize, [number, number]> = {
+  25: [48, 72],
+  37: [48, 84],
+  49: [36, 84],
+  61: [36, 96],
+  76: [28, 103],
+  88: [21, 108],
+}
+
+export interface Settings {
+  notation: Notation
+  chordStyle: ChordStyle
+  keyboardSize: KeyboardSize
+  keyLabels: KeyLabels
+  dockHeight: DockHeight
+  /** plays sound for mouse / computer keyboard */
+  sound: boolean
+  /** also plays sound for MIDI notes (useful for controllers without speakers) */
+  midiEcho: boolean
+  volume: number
+  /** base octave for the computer keyboard ("A" key) */
+  octave: number
+  midiInput: string
+  set: (patch: Partial<Omit<Settings, "set">>) => void
+}
+
+export const useSettings = create<Settings>()(
+  persist(
+    (set) => ({
+      notation: "letter",
+      chordStyle: "br",
+      keyboardSize: 61,
+      keyLabels: "c",
+      dockHeight: "md",
+      sound: true,
+      midiEcho: false,
+      volume: 0.7,
+      octave: 4,
+      midiInput: "all",
+      set: (patch) => set(patch),
+    }),
+    { name: "tonica-settings", version: 1 }
+  )
+)
+
+export const keyboardRange = (size: KeyboardSize) => KEYBOARD_RANGES[size]

@@ -1,0 +1,64 @@
+import { useEffect } from "react"
+import { create } from "zustand"
+
+/**
+ * What a page wants the shared keyboard (bottom dock) to show.
+ *  - scale: faint highlight (notes available)
+ *  - root: tonic / chord root
+ *  - target: notes to play
+ *  - next: the next note in a sequence (pulses)
+ *  - done: already played in a sequence
+ */
+export type MarkTone = "scale" | "root" | "target" | "next" | "done"
+
+export interface KeyMark {
+  tone: MarkTone
+  label?: string
+  /** suggested finger (1 = polegar … 5 = mindinho), drawn as a small badge */
+  finger?: number
+}
+
+export type Marks = Record<number, KeyMark>
+
+export interface KeyboardView {
+  marks: Marks
+  /**
+   * When set, held keys are judged: green if their pitch class is in the set,
+   * red otherwise. Null = neutral color.
+   */
+  judgePcs: number[] | null
+  /** exact MIDI notes also considered correct while judging */
+  judgeMidis?: number[] | null
+  /** label for held keys: note name relative to this spelling map (pc → label) */
+  heldLabels?: Record<number, string>
+}
+
+const EMPTY: KeyboardView = { marks: {}, judgePcs: null }
+
+export const useKeyboardView = create<KeyboardView>()(() => EMPTY)
+
+/**
+ * Drives the bottom keyboard. Only one enabled caller should exist at a time;
+ * pass enabled=false to hand the keyboard to a child (e.g. a practice widget).
+ */
+export function useKeyboardDisplay(view: Partial<KeyboardView> | null, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return
+    useKeyboardView.setState({ ...EMPTY, ...(view ?? {}) }, true)
+    return () => useKeyboardView.setState(EMPTY, true)
+  }, [view, enabled])
+}
+
+/** Three octaves around middle C: big keys for lessons and exercises. */
+export const FOCUS_RANGE: [number, number] = [48, 84]
+
+/** Optional zoom for the bottom keyboard. */
+export const useKeyboardZoom = create<{ range: [number, number] | null }>()(() => ({ range: null }))
+
+/** Zooms the bottom keyboard in while the calling page is mounted. */
+export function useFocusKeyboard(start = FOCUS_RANGE[0], end = FOCUS_RANGE[1]) {
+  useEffect(() => {
+    useKeyboardZoom.setState({ range: [start, end] })
+    return () => useKeyboardZoom.setState({ range: null })
+  }, [start, end])
+}

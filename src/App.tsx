@@ -1,21 +1,39 @@
-import { Button } from "@/components/ui/button"
+import { createBrowserRouter, Navigate, RouterProvider, useParams } from "react-router"
+
+import { AppShell } from "@/components/layout/app-shell"
+import { ChordsPage } from "@/pages/chords"
+import { FreePlayPage } from "@/pages/free-play"
+import { LessonPage, LessonsPage } from "@/pages/lessons"
+import { PracticePage } from "@/pages/practice"
+import { ScalesPage } from "@/pages/scales"
+import { SongPage, SongsPage } from "@/pages/songs"
+
+function LegacyLesson() {
+  const { id = "" } = useParams()
+  return <Navigate to={`/licao/${id}`} replace />
+}
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <AppShell />,
+    children: [
+      { index: true, element: <LessonsPage /> },
+      { path: "licao/:id", element: <LessonPage /> },
+      { path: "musicas", element: <SongsPage /> },
+      { path: "musicas/:id", element: <SongPage /> },
+      { path: "livre", element: <FreePlayPage /> },
+      { path: "acordes", element: <ChordsPage /> },
+      { path: "escalas", element: <ScalesPage /> },
+      { path: "treino", element: <PracticePage /> },
+      { path: "trilha", element: <Navigate to="/" replace /> },
+      { path: "trilha/:id", element: <LegacyLesson /> },
+    ],
+  },
+])
 
 export function App() {
-  return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App

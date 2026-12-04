@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/piano/piano.tsx"
+        ],
+        "createdAt": "2026-12-03T20:05:44.664Z",
+        "reason": "Claude judgment: violet marks the semantic 'next note' key state (paired with sky/amber/emerald/rose states); the gradient is the same vertical black-key shading every key state uses, not decorative"
+      }
+    ]
+  }
+}

@@ -1,5 +1,35 @@
-# Logs
-logs
+# ── Dependências ─────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+
+# ── Build ────────────────────────────────────────────────────
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+.vite/
+
+# ── Testes ───────────────────────────────────────────────────
+coverage/
+.vitest/
+
+# ── Segredos e variáveis de ambiente ─────────────────────────
+# (o app roda todo no navegador e não usa nenhuma chave; se um
+# dia usar, ela fica aqui fora)
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+
+# ── Logs ─────────────────────────────────────────────────────
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,16 +37,23 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# ── Arquivos MIDI ────────────────────────────────────────────
+# músicas de jogos são de quem as compôs: cada um importa o seu
+# arquivo pelo app, eles não vão para o repositório
+*.mid
+*.midi
 
-# Editor directories and files
+# ── Ferramentas locais ───────────────────────────────────────
+.claude/settings.local.json
+.claude/worktrees/
+.impeccable/hook.cache.json
+
+# ── Editores e sistema ───────────────────────────────────────
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
