@@ -5,11 +5,12 @@ import { NoteChip } from "@/components/music/note-chip"
 import { Button } from "@/components/ui/button"
 import { useSequenceJudge } from "@/hooks/use-judges"
 import { cn } from "@/lib/utils"
-import { FINGER_NAMES, runFingering, scaleFingering, type Hand } from "@/lib/music/fingering"
+import { FINGER_NAMES, isCrossing, runFingering, scaleFingering, type Hand } from "@/lib/music/fingering"
 import { formatNote, mod12 } from "@/lib/music/notes"
 import { scaleRun, type BuiltScale, type ScaleDirection } from "@/lib/music/scales"
 import { useKeyboardDisplay, type Marks } from "@/store/keyboard-view"
 import { keyboardRange, useSettings } from "@/store/settings"
+import { Evenness, type Gap } from "./evenness"
 
 interface ScaleRunProps {
   scale: BuiltScale
@@ -26,6 +27,8 @@ interface ScaleRunProps {
   align?: "start" | "center"
   /** MIDI note where we suggest starting; lights up one hand position instead of every octave */
   suggest?: number
+  /** at the end, show how even the notes were (and where it stumbled) */
+  timing?: boolean
   onComplete?: (errors: number) => void
   className?: string
 }
@@ -47,6 +50,7 @@ export function ScaleRun({
   resetKey = "",
   align = "start",
   suggest,
+  timing = false,
   onComplete,
   className,
 }: ScaleRunProps) {
@@ -120,7 +124,20 @@ export function ScaleRun({
     fingers?.[i] != null ? ` com o ${FINGER_NAMES[fingers[i]]} (${fingers[i]})` : ""
   useKeyboardDisplay(view)
 
+  const gaps = useMemo<Gap[]>(
+    () =>
+      seq.times.slice(1).map((t, i) => ({
+        ms: t - seq.times[i],
+        label: `${nameOf(run[i])} → ${nameOf(run[i + 1])}`,
+        crossing: isCrossing(run[i], run[i + 1], fingers?.[i], fingers?.[i + 1], hand),
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seq.times, run, fingers, hand, notation]
+  )
+
   const center = align === "center"
+  // long runs (two octaves) get smaller chips so they don't take the whole screen
+  const long = run.length > 16
   return (
     <div className={cn("flex flex-col gap-5", center && "items-center text-center", className)}>
       <p className="text-xl">
@@ -142,14 +159,51 @@ export function ScaleRun({
           </>
         )}
       </p>
-      <div className={cn("flex flex-wrap gap-2", center && "justify-center")}>
+      {timing && seq.done ? (
+        <Evenness gaps={gaps} />
+      ) : (
+        <>
+          {long && (
+            // on a phone, 29 chips would fill the screen: a bar is enough, the keyboard shows the next key
+            <div className="flex w-full max-w-xs flex-col gap-1.5 sm:hidden">
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-violet-500 transition-[width] duration-300"
+                  style={{ width: `${((seq.done ? run.length : seq.index) / run.length) * 100}%` }}
+                />
+              </div>
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {seq.done ? run.length : seq.index} de {run.length} notas
+              </span>
+            </div>
+          )}
+      <div
+        className={cn(
+          "flex flex-wrap",
+          long ? "gap-1.5 max-sm:hidden" : "gap-2 max-sm:gap-1.5",
+          center && "justify-center"
+        )}
+      >
         {run.map((off, i) => (
           <NoteChip
             key={i}
-            size="lg"
+            size={long ? "md" : "lg"}
             name={nameOf(off)}
-            sub={fingers?.[i] != null ? `dedo ${fingers[i]}` : undefined}
-            className="min-w-14 px-2 py-2"
+            sub={
+              fingers?.[i] == null ? undefined : long ? (
+                fingers[i]
+              ) : (
+                <>
+                  <span className="max-sm:hidden">dedo </span>
+                  {fingers[i]}
+                </>
+              )
+            }
+            className={
+              long
+                ? "min-w-10 px-1.5 py-1"
+                : "min-w-14 px-2 py-2 max-sm:min-w-10 max-sm:px-1.5 max-sm:py-1 max-sm:[&>span:first-child]:text-lg"
+            }
             tone={
               seq.done || i < seq.index
                 ? "done"
@@ -162,6 +216,8 @@ export function ScaleRun({
           />
         ))}
       </div>
+        </>
+      )}
       <div className="flex items-center gap-3 text-base text-muted-foreground">
         {seq.errors > 0 && (
           <span className="text-rose-600 tabular-nums dark:text-rose-400">

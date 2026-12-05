@@ -89,6 +89,41 @@ export function scaleFingering(rootPc: number, scaleId: string, hand: Hand, octa
   return out
 }
 
+/**
+ * Where the hand moves to a new position, going up: the thumb passes under (right hand)
+ * or a finger crosses over the thumb (left hand). Indexes into the fingering.
+ */
+export function fingerCrossings(fingers: number[], hand: Hand): number[] {
+  const out: number[] = []
+  for (let i = 1; i < fingers.length; i++) {
+    if (hand === "right" ? fingers[i] === 1 && fingers[i - 1] !== 1 : fingers[i] > fingers[i - 1]) out.push(i)
+  }
+  return out
+}
+
+/** Whether going from one note to the next moves the hand (thumb under / finger over), in either direction. */
+export function isCrossing(from: number, to: number, fFrom: number | undefined, fTo: number | undefined, hand: Hand) {
+  if (fFrom == null || fTo == null || from === to || fFrom === fTo) return false
+  const turn = Math.sign(to - from) * Math.sign(fTo - fFrom)
+  return hand === "right" ? turn < 0 : turn > 0
+}
+
+/** The ascending fingering cut into hand positions: groups of note indexes played without moving the hand. */
+export function fingerGroups(fingers: number[], hand: Hand): number[][] {
+  const cuts = [0, ...fingerCrossings(fingers, hand), fingers.length]
+  return cuts.slice(1).map((end, k) => Array.from({ length: end - cuts[k] }, (_, i) => cuts[k] + i))
+}
+
+/** Other tonics whose scale (same family) uses this exact fingering for this hand. */
+export function sameFingering(rootPc: number, scaleId: string, hand: Hand): number[] {
+  const table = FAMILY[scaleId]?.[hand]
+  const mine = table?.[mod12(rootPc)]
+  if (!table || !mine) return []
+  return Object.entries(table)
+    .filter(([pc, f]) => Number(pc) !== mod12(rootPc) && f.join() === mine.join())
+    .map(([pc]) => Number(pc))
+}
+
 /** Fingers for a practice run (up / down / up-and-down), built from the ascending fingering. */
 export function runFingering(
   up: number[] | null,
