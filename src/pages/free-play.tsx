@@ -65,8 +65,10 @@ export function FreePlayPage() {
           if (new Set(h.map(mod12)).size >= new Set(peak.current.map(mod12)).size) peak.current = h
           return
         }
+        // all keys up: "Você tocou" is the fullest thing held, not the last key let go
         const d = detect(peak.current)
         peak.current = []
+        if (d.kind !== "empty") setLast(d)
         if (d.kind === "chord") {
           const m = d.matches[0]
           const { chordStyle: cs, notation: nt } = useSettings.getState()
@@ -80,6 +82,8 @@ export function FreePlayPage() {
   const live = held.length > 0
   const shown = live ? current : last
   const primary = shown.kind === "chord" ? shown.matches[0] : null
+  // a new chord / note eases in; letting go of the same one doesn't
+  const shownKey = shown.kind === "empty" ? "empty" : `${shown.kind}:${[...new Set(shown.notes.map(mod12))].sort((a, b) => a - b).join(",")}`
 
   const heldLabels = useMemo(() => {
     if (!primary) return undefined
@@ -91,12 +95,20 @@ export function FreePlayPage() {
   useKeyboardDisplay(view)
 
   return (
-    <div className="mx-auto flex min-h-full max-w-3xl flex-col px-6 py-10">
+    <div className="page-enter mx-auto flex min-h-full max-w-3xl flex-col px-6 py-10">
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
         {shown.kind !== "empty" && (
-          <span className="text-lg text-muted-foreground">{live ? "Tocando agora" : "Você tocou"}</span>
+          <span key={live ? "live" : "last"} className="animate-in text-lg text-muted-foreground duration-300 fade-in">
+            {live ? "Tocando agora" : "Você tocou"}
+          </span>
         )}
-        <div className={cn("flex w-full flex-col items-center gap-6 transition-opacity", !live && shown.kind !== "empty" && "opacity-75")}>
+        <div
+          key={shownKey}
+          className={cn(
+            "flex w-full animate-in flex-col items-center gap-6 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in zoom-in-[0.97]",
+            !live && shown.kind !== "empty" && "opacity-75"
+          )}
+        >
           {shown.kind === "empty" && <EmptyState />}
           {shown.kind === "note" && <NoteView d={shown} notation={notation} />}
           {shown.kind === "interval" && <IntervalView d={shown} notation={notation} chordStyle={chordStyle} />}
@@ -111,7 +123,7 @@ export function FreePlayPage() {
         <div className="mt-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-lg text-muted-foreground">
           <span>Você tocou:</span>
           {history.map((h) => (
-            <span key={h.id} className="font-medium text-foreground/80">
+            <span key={h.id} className="animate-in font-medium text-foreground/80 duration-500 fade-in slide-in-from-left-3">
               {h.symbol}
             </span>
           ))}

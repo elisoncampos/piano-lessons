@@ -31,7 +31,7 @@ export function RootPicker({ value, onChange, className }: RootPickerProps) {
             value={String(pc)}
             variant="outline"
             className={cn(
-              "h-12 min-w-12 flex-col gap-0.5 px-1.5 leading-none",
+              "h-12 min-w-12 flex-col gap-0.5 px-1.5 leading-none duration-300 active:scale-95",
               black && "bg-muted/60 dark:bg-muted/40",
               "aria-pressed:border-amber-500 aria-pressed:bg-amber-400 aria-pressed:text-amber-950 aria-pressed:hover:bg-amber-400 dark:aria-pressed:bg-amber-400"
             )}

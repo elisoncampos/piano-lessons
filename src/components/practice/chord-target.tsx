@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { HandGuide } from "@/components/music/hand-guide"
 import { Button } from "@/components/ui/button"
 import { useChordJudge } from "@/hooks/use-judges"
+import { usePop } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { formatNote, mod12, neutralSpelling } from "@/lib/music/notes"
 import { useInput } from "@/store/input"
@@ -89,6 +90,14 @@ export function ChordTarget({
 
   const names = (xs: number[]) => xs.map((pc) => spelling[pc] ?? formatNote(neutralSpelling(pc), notation)).join(", ")
 
+  // the prompt pops when it's played right; the box shakes on each miss
+  const promptRef = usePop<HTMLDivElement>(done, done ? [{ transform: "scale(1.08)" }, { transform: "none" }] : [], 420)
+  const boxRef = usePop<HTMLDivElement>(
+    miss,
+    miss ? [{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }] : [],
+    380
+  )
+
   let message: ReactNode
   if (done) {
     message = (
@@ -125,14 +134,17 @@ export function ChordTarget({
   }
 
   return (
+    // a new target (it's re-mounted for each one) rises into place
     <div
+      ref={boxRef}
       className={cn(
-        "flex flex-col items-center gap-4 rounded-2xl border p-8 text-center transition-colors",
-        done && "border-emerald-500/60 bg-emerald-500/5",
+        "flex animate-in flex-col items-center gap-4 rounded-2xl border p-8 text-center transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in zoom-in-[0.97] slide-in-from-bottom-2",
+        done && "animate-pulse-ring border-emerald-500/60 bg-emerald-500/5",
         !done && judge.status === "wrong" && "border-rose-500/50"
       )}
     >
       <div
+        ref={promptRef}
         className={cn(
           "leading-none font-semibold tracking-tight",
           size === "lg" ? "text-7xl md:text-8xl" : "text-5xl"
@@ -141,9 +153,15 @@ export function ChordTarget({
         {prompt}
       </div>
       {caption && <div className="text-xl text-muted-foreground">{caption}</div>}
-      <div className="flex min-h-10 items-center text-xl font-medium">{message}</div>
+      <div className="flex min-h-10 items-center text-xl font-medium">
+        <span key={done ? "done" : miss ? `miss-${miss}` : judge.status} className="animate-in duration-300 fade-in slide-in-from-bottom-1">
+          {message}
+        </span>
+      </div>
       {(hint || done) && notes && notes.length > 0 && (
-        <HandGuide notes={notes} spelling={spelling} notation={notation} className="text-left" />
+        <div className="animate-in duration-300 fade-in slide-in-from-top-2">
+          <HandGuide notes={notes} spelling={spelling} notation={notation} className="text-left" />
+        </div>
       )}
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" size="xl" onClick={() => setHint((h) => !h)}>

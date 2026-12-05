@@ -3,7 +3,6 @@ import { midiFreq } from "@/lib/music/notes"
 interface Voice {
   oscs: OscillatorNode[]
   gain: GainNode
-  filter: BiquadFilterNode
 }
 
 /**
@@ -106,12 +105,40 @@ class Synth {
     const stopAt = t + decay * 6 + 1
     osc.stop(stopAt)
     osc2.stop(stopAt)
-    return { oscs: [osc, osc2], gain, filter }
+    return { oscs: [osc, osc2], gain }
   }
 
   /** AudioContext clock, in seconds. */
   now() {
     return this.ensure().currentTime
+  }
+
+  /** How long after its scheduled time a sound actually leaves the speakers, in seconds. */
+  latency() {
+    const ctx = this.ensure()
+    return ctx.outputLatency || ctx.baseLatency || 0
+  }
+
+  /** A metronome tick at time t (AudioContext time); the first beat of the bar is higher. */
+  click(t: number, accent = false) {
+    const ctx = this.ensure()
+    if (!this.master) return
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = "triangle"
+    osc.frequency.value = accent ? 1760 : 1320
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(accent ? 0.32 : 0.2, t + 0.002)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06)
+    osc.connect(gain).connect(this.master)
+    osc.start(t)
+    osc.stop(t + 0.08)
+    const v: Voice = { oscs: [osc], gain }
+    this.scheduled.add(v)
+    osc.onended = () => {
+      this.scheduled.delete(v)
+      gain.disconnect()
+    }
   }
 
   /**

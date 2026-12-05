@@ -118,7 +118,7 @@ function MultiToggle({
         <ToggleGroupItem
           key={o.value}
           value={o.value}
-          className="aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90"
+          className="duration-300 active:scale-95 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90"
         >
           {o.label}
         </ToggleGroupItem>
@@ -497,7 +497,7 @@ export function PracticePage() {
   const [tab, setTab] = useState<QuizKind>("chords")
   useFocusKeyboard()
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-8">
+    <div className="page-enter mx-auto flex max-w-3xl flex-col gap-8 px-6 py-8">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-4xl font-semibold tracking-tight">Treino</h1>
@@ -513,11 +513,16 @@ export function PracticePage() {
             aria-label="Tipo de treino"
           />
         </div>
-        <p className="max-w-prose text-xl text-muted-foreground">{QUIZ_INTRO[tab]}</p>
+        <p key={tab} className="max-w-prose animate-in text-xl text-muted-foreground duration-300 fade-in">
+          {QUIZ_INTRO[tab]}
+        </p>
       </div>
-      {tab === "chords" && <ChordQuiz />}
-      {tab === "scales" && <ScaleQuiz />}
-      {tab === "degrees" && <DegreeQuiz />}
+      {/* switching the kind of drill slides the new one in */}
+      <div key={tab} className="animate-in duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in slide-in-from-bottom-4">
+        {tab === "chords" && <ChordQuiz />}
+        {tab === "scales" && <ScaleQuiz />}
+        {tab === "degrees" && <DegreeQuiz />}
+      </div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { usePop } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 type Tone = "default" | "root" | "done" | "next" | "wrong" | "muted"
@@ -22,15 +23,23 @@ interface NoteChipProps {
   onClick?: () => void
 }
 
+/** a note that's just been played right pops; a wrong one shakes */
+const POP: Partial<Record<Tone, Keyframe[]>> = {
+  done: [{ transform: "scale(1.18)" }, { transform: "none" }],
+  wrong: [{ transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }],
+}
+
 /** A note name with an optional caption below (degree, interval...). */
 export function NoteChip({ name, sub, tone = "default", size = "md", className, onClick }: NoteChipProps) {
   const Comp = onClick ? "button" : "div"
+  const ref = usePop<HTMLButtonElement & HTMLDivElement>(tone, POP[tone] ?? [], 380)
   return (
     <Comp
+      ref={ref}
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "flex min-w-12 flex-col items-center gap-0.5 rounded-lg px-2.5 py-1.5 ring-1 transition-colors",
+        "flex min-w-12 flex-col items-center gap-0.5 rounded-lg px-2.5 py-1.5 ring-1 transition-[color,background-color,box-shadow] duration-300",
         onClick && "hover:bg-muted",
         TONES[tone],
         className

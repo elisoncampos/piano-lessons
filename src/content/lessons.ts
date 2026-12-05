@@ -122,8 +122,8 @@ const scale = (root: number, s: string, direction: ScaleDirection = "up", hand: 
 const five = (root: number, hand: Hand = "right", s?: string): Task => ({ kind: "five", root, hand, scale: s })
 
 export const PARTS: Part[] = [
-  { title: "Primeiros passos", goal: "Ode à Alegria" },
-  { title: "Ritmo e melodias", goal: "Canção de ninar e Brilha, brilha, estrelinha" },
+  { title: "Primeiros passos", goal: "Ode to Joy" },
+  { title: "Ritmo e melodias", goal: "Canção de ninar e Twinkle, Twinkle, Little Star" },
   { title: "A mão esquerda", goal: "a Canção de ninar com as duas mãos" },
   { title: "Acordes", goal: "Tema da vila" },
   { title: "O som dos jogos", goal: "Fanfarra do herói e Korobeiniki, a música do Tetris" },
@@ -211,7 +211,7 @@ export const LESSONS: Lesson[] = [
     part: P1,
     title: "Sua primeira música",
     steps: [
-      listen("Esta é a Ode à Alegria, de Beethoven.", ODE_INICIO, "Aperte Ouvir. Ela usa só as cinco notas da posição de Dó."),
+      listen("Esta é a Ode to Joy, de Beethoven.", ODE_INICIO, "Aperte Ouvir. Ela usa só as cinco notas da posição de Dó."),
       say("Cada barra colorida é uma nota.", "Barra mais comprida, nota mais longa. Barra mais alta, nota mais aguda."),
       melody("Toque o começo. O teclado espera você.", ODE_INICIO, "right", "Siga a tecla acesa e o número do dedo."),
       melody("Agora a música inteira.", ODE),
@@ -229,7 +229,7 @@ export const LESSONS: Lesson[] = [
       listen("Ouça notas que duram tempos diferentes.", RITMO, "O tamanho da barra mostra quanto tempo segurar a tecla."),
       say("Nota curta: 1 tempo. Nota longa: 2 ou 4 tempos.", "Conte em voz alta enquanto segura."),
       melody("Toque contando, e segure as notas longas.", RITMO, "right", "O app espera você, mas tente seguir o pulso."),
-      melody("Volte na Ode à Alegria, contando os tempos.", ODE_INICIO, "right", "Antes, aperte Ouvir e conte junto."),
+      melody("Volte na Ode to Joy, contando os tempos.", ODE_INICIO, "right", "Antes, aperte Ouvir e conte junto."),
     ],
   },
   {
@@ -251,7 +251,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       say("Às vezes a melodia passa do Sol.", "Aí a mão precisa abrir um pouco."),
       say(
-        "Na Estrelinha, o mindinho vai até o Lá.",
+        "Em Twinkle, Twinkle, Little Star, o mindinho vai até o Lá.",
         "O dedo 4 fica no Sol e o 5 alcança o Lá, uma tecla depois.",
         keys([60, 67, 69], [1, 4, 5])
       ),
@@ -436,7 +436,7 @@ export const LESSONS: Lesson[] = [
       ),
       melody("Fá, Lá, Si. Suba e desça.", FLORESTA_TRES, "right", "A mão fica parada. Só os dedos se mexem."),
       listen("Agora com ritmo: curta, curta, longa.", OCARINA, "É a canção que a Saria ensina ao Link na ocarina."),
-      melody("Toque a canção da ocarina.", OCARINA),
+      melody("Toque o trecho de Saria's Song.", OCARINA),
       say(
         "Para a música toda, a mão abre mais um pouco.",
         "Anelar no Dó e mindinho no Ré. Cinco dedos: Fá, Lá, Si, Dó e Ré.",

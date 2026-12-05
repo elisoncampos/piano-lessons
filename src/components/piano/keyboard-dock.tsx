@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { useHasMidi } from "@/hooks/use-has-midi"
 import { midiLabel } from "@/lib/music/notes"
 import { useInput } from "@/store/input"
-import { useKeyboardView, useKeyboardZoom } from "@/store/keyboard-view"
+import { useDockBare, useKeyboardView, useKeyboardZoom } from "@/store/keyboard-view"
 import { keyboardRange, useSettings } from "@/store/settings"
 import { Piano } from "./piano"
 
@@ -20,6 +20,8 @@ export function KeyboardDock() {
   const zoom = useKeyboardZoom((s) => s.range)
   const full = keyboardRange(keyboardSize)
   const hasMidi = useHasMidi()
+  const bare = useDockBare((s) => s.bare)
+  const hidden = useDockBare((s) => s.hidden)
   // with a real keyboard plugged in, mirror it key for key; the zoom is only for mouse / PC keyboard
   const [start, end] = zoom && !hasMidi ? [Math.max(zoom[0], full[0]), Math.min(zoom[1], full[1])] : full
 
@@ -29,8 +31,9 @@ export function KeyboardDock() {
   )
 
   return (
-    <div className="border-t bg-zinc-900 dark:bg-zinc-950">
-      <div className="flex h-7 items-center gap-3 px-3 text-[11px] text-zinc-400">
+    // named for the view transition between the song list and a song: it slides in and out
+    <div className={cn("bg-zinc-900 [view-transition-name:keyboard-dock] dark:bg-zinc-950", !bare && "border-t", hidden && "hidden")}>
+      <div className={cn("flex h-7 items-center gap-3 px-3 text-[11px] text-zinc-400", bare && "hidden")}>
         {sustain && (
           <span className="rounded bg-amber-500/90 px-1.5 py-px font-medium text-amber-950">Pedal</span>
         )}
@@ -43,7 +46,7 @@ export function KeyboardDock() {
           <Kbd className="h-4 bg-zinc-800 text-zinc-300">X</Kbd>
         </span>
       </div>
-      <div className="px-2 pb-2">
+      <div data-dock-piano className="px-2 pb-2">
         <Piano
           start={start}
           end={end}

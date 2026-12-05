@@ -89,7 +89,7 @@ export function ChordsPage() {
   )
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-12 px-6 py-8">
+    <div className="page-enter mx-auto flex max-w-3xl flex-col gap-12 px-6 py-8">
       <section className="flex flex-col gap-3">
         <RootPicker value={chordRoot} onChange={(pc) => prefs.set({ chordRoot: pc })} />
         <div className="flex flex-wrap items-center gap-1">
@@ -100,15 +100,21 @@ export function ChordsPage() {
           </Button>
         </div>
         {moreTypes && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex animate-in flex-wrap gap-1 duration-300 fade-in slide-in-from-top-2">
             {CHORD_TYPES.filter((t) => !COMMON.includes(t.id)).map((t) => typeButton(t.id))}
           </div>
         )}
       </section>
 
       <section className="flex flex-col items-start gap-5">
-        <h1 className="text-7xl leading-none font-semibold tracking-tight">{symbol}</h1>
-        <p className="text-2xl text-balance">
+        {/* a new chord slides in */}
+        <h1
+          key={symbol}
+          className="animate-in text-7xl leading-none font-semibold tracking-tight duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in slide-in-from-bottom-3"
+        >
+          {symbol}
+        </h1>
+        <p key={`${symbol}-words`} className="animate-in text-2xl text-balance duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in slide-in-from-bottom-2">
           {chordWords(chord)}
           {feel && <span className="text-muted-foreground">: {feel}.</span>}
         </p>
@@ -120,7 +126,8 @@ export function ChordsPage() {
         <div
           role="status"
           className={cn(
-            "flex min-h-16 w-full items-center gap-3 rounded-xl px-5 py-4 text-xl transition-colors",
+            "flex min-h-16 w-full items-center gap-3 rounded-xl px-5 py-4 text-xl transition-colors duration-300",
+            judge.status === "correct" && "animate-pulse-ring",
             judge.status === "correct"
               ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
               : judge.status === "wrong"
@@ -130,21 +137,24 @@ export function ChordsPage() {
                   : "bg-muted/60"
           )}
         >
-          {judge.status === "correct" ? (
-            <>
-              <CheckIcon className="size-6" /> Isso, é um {symbol}!
-            </>
-          ) : judge.status === "wrong" ? (
-            <>{names(judge.extra)} não faz parte desse acorde.</>
-          ) : judge.status === "partial" ? (
-            <>Quase! Falta {names(judge.missing)}.</>
-          ) : judge.status === "inversion" ? (
-            <>Notas certas! Agora o {formatNote(bassTone!.spelled, notation)} tem que ficar embaixo.</>
-          ) : (
-            <span className="flex items-center gap-2 text-muted-foreground">
-              <ArrowDownIcon className="size-5 text-amber-500" aria-hidden /> Toque as teclas acesas que eu confiro.
-            </span>
-          )}
+          {/* each new verdict eases in */}
+          <span key={judge.status} className="flex animate-in items-center gap-3 duration-300 fade-in slide-in-from-left-2">
+            {judge.status === "correct" ? (
+              <>
+                <CheckIcon className="size-6 animate-in duration-500 zoom-in-50" /> Isso, é um {symbol}!
+              </>
+            ) : judge.status === "wrong" ? (
+              <>{names(judge.extra)} não faz parte desse acorde.</>
+            ) : judge.status === "partial" ? (
+              <>Quase! Falta {names(judge.missing)}.</>
+            ) : judge.status === "inversion" ? (
+              <>Notas certas! Agora o {formatNote(bassTone!.spelled, notation)} tem que ficar embaixo.</>
+            ) : (
+              <span className="flex items-center gap-2 text-muted-foreground">
+                <ArrowDownIcon className="size-5 text-amber-500" aria-hidden /> Toque as teclas acesas que eu confiro.
+              </span>
+            )}
+          </span>
         </div>
       </section>
 
@@ -185,7 +195,7 @@ export function ChordsPage() {
                     synth.playNotes(v, { duration: 1.4 })
                   }}
                   className={cn(
-                    "flex flex-col gap-3 rounded-xl p-4 text-left ring-1 ring-border transition-colors hover:bg-muted/60",
+                    "flex flex-col gap-3 rounded-xl p-4 text-left ring-1 ring-border transition-[background-color,box-shadow,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-muted/60 hover:shadow-lg active:translate-y-0",
                     inv === i && "bg-sky-500/10 ring-2 ring-sky-500"
                   )}
                 >

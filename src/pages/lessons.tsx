@@ -149,7 +149,7 @@ function SayStep({ step }: { step: Step }) {
         </Button>
       )}
       {song && (
-        <Button size="xl" nativeButton={false} render={<Link to={`/musicas/${song.piece.id}`} />}>
+        <Button size="xl" nativeButton={false} render={<Link to={`/musicas?m=${song.piece.id}`} />}>
           Abrir {song.piece.title} <ArrowRightIcon data-icon="inline-end" />
         </Button>
       )}

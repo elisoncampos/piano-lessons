@@ -29,10 +29,13 @@ export function Disclosure({
         className="-ml-4 self-start"
       >
         {label}
-        <ChevronDownIcon data-icon="inline-end" className={cn("transition-transform", open && "rotate-180")} />
+        <ChevronDownIcon
+          data-icon="inline-end"
+          className={cn("transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]", open && "rotate-180")}
+        />
       </Button>
       {open && (
-        <div id={id} className="flex flex-col gap-6">
+        <div id={id} className="flex animate-in flex-col gap-6 duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in slide-in-from-top-3">
           {children}
         </div>
       )}
