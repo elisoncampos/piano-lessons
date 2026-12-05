@@ -38,7 +38,7 @@ export const ACORDES_ESQUERDA = piece({
 
 export const ODE = piece({
   id: "ode",
-  title: "Ode à Alegria",
+  title: "Ode to Joy",
   credit: "Beethoven · domínio público",
   about: "A primeira música de quase todo pianista. Só cinco notas, uma para cada dedo.",
   bpm: 100,
@@ -52,7 +52,7 @@ export const ODE = piece({
 export const ODE_INICIO = piece({
   ...ODE,
   id: "ode-inicio",
-  title: "Ode à Alegria (começo)",
+  title: "Ode to Joy (começo)",
   right: "E4/3 E4/3 F4/4 G4/5 | G4/5 F4/4 E4/3 D4/2 | C4/1 C4/1 D4/2 E4/3 | E4/3:1.5 D4/2:0.5 D4/2:2",
 })
 
@@ -69,7 +69,7 @@ export const NINAR = piece({
 
 export const ESTRELINHA = piece({
   id: "estrelinha",
-  title: "Brilha, brilha, estrelinha",
+  title: "Twinkle, Twinkle, Little Star",
   credit: "Canção folclórica · domínio público",
   about: "Você já conhece. Aqui a mão abre para alcançar uma nota a mais.",
   bpm: 100,
@@ -87,7 +87,7 @@ export const ESTRELINHA = piece({
 export const ESTRELINHA_INICIO = piece({
   ...ESTRELINHA,
   id: "estrelinha-inicio",
-  title: "Brilha, brilha, estrelinha (começo)",
+  title: "Twinkle, Twinkle, Little Star (começo)",
   right: "C4/1 C4/1 G4/4 G4/4 | A4/5 A4/5 G4/4:2 | F4/4 F4/4 E4/3 E4/3 | D4/2 D4/2 C4/1:2",
 })
 
@@ -179,8 +179,8 @@ export const FLORESTA_TRES = piece({
 /** The six notes the ocarina plays in the game: a fragment, quoted to teach the motif. */
 export const OCARINA = piece({
   id: "ocarina",
-  title: "Canção da ocarina",
-  credit: "Trecho de Saria's Song, de Koji Kondo",
+  title: "Saria's Song (trecho)",
+  credit: "Koji Kondo · The Legend of Zelda: Ocarina of Time",
   bpm: 100,
   meter: 4,
   right: "F4/1:0.5 A4/2:0.5 B4/3:3 | F4/1:0.5 A4/2:0.5 B4/3:3",

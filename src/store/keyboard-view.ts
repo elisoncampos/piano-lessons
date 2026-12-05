@@ -62,3 +62,27 @@ export function useFocusKeyboard(start = FOCUS_RANGE[0], end = FOCUS_RANGE[1]) {
     return () => useKeyboardZoom.setState({ range: null })
   }, [start, end])
 }
+
+/**
+ * How the dock shows up. bare: no info strip, so something can sit right on the keys (the falling notes).
+ * hidden: no keyboard at all (a menu that needs the whole screen).
+ */
+export const useDockBare = create<{ bare: boolean; hidden: boolean }>()(() => ({ bare: false, hidden: false }))
+
+/** The dock is bare (no info strip, no top border) while the calling page is mounted. */
+export function useBareDock(enabled = true) {
+  useEffect(() => {
+    if (!enabled) return
+    useDockBare.setState({ bare: true })
+    return () => useDockBare.setState({ bare: false })
+  }, [enabled])
+}
+
+/** No keyboard while the calling page is mounted. */
+export function useHideDock(enabled = true) {
+  useEffect(() => {
+    if (!enabled) return
+    useDockBare.setState({ hidden: true })
+    return () => useDockBare.setState({ hidden: false })
+  }, [enabled])
+}

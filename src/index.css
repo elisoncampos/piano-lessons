@@ -141,3 +141,148 @@
     @apply bg-amber-300/60 text-foreground;
     }
 }
+/* ------------------------------------------------------------------ game screens (songs)
+
+   The song list and the song being played move like a game: a song's color
+   glides to the next one, screens slide in, numbers roll. */
+
+/* registered, so the song's color can transition from one song to the next */
+@property --song-hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 265;
+}
+
+@theme {
+  --animate-shine: shine 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-breathe: breathe 2.6s ease-in-out infinite;
+  --animate-drift: drift 16s ease-in-out infinite alternate;
+  --animate-combo-break: combo-break 0.65s cubic-bezier(0.55, 0, 1, 0.45) both;
+  --animate-grade-slam: grade-slam 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  --animate-grade-flash: grade-flash 0.9s ease-out 0.35s both;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-ping-soft: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-count-pop: count-pop 0.7s ease-out both;
+  --animate-shake: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-pulse-ring: pulse-ring 0.9s ease-out both;
+
+  /* got it right: a green ring spreads out from the box */
+  @keyframes pulse-ring {
+    from { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.45); }
+    to { box-shadow: 0 0 0 16px rgb(16 185 129 / 0); }
+  }
+
+  @keyframes shake {
+    15%, 85% { transform: translateX(-2px); }
+    30%, 70% { transform: translateX(5px); }
+    45%, 55% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+  }
+
+  @keyframes shine {
+    from { transform: translateX(-100%) skewX(-20deg); }
+    to { transform: translateX(400%) skewX(-20deg); }
+  }
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 26px -10px rgb(251 191 36 / 0.6); }
+    50% { box-shadow: 0 0 46px -6px rgb(251 191 36 / 0.95); }
+  }
+  @keyframes drift {
+    from { transform: translateX(0) scale(1.04); }
+    to { transform: translateX(-4%) scale(1.1); }
+  }
+  @keyframes count-pop {
+    0% { opacity: 0; transform: scale(1.9); }
+    20% { opacity: 1; transform: scale(1); }
+    70% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.8); }
+  }
+  @keyframes combo-break {
+    from { opacity: 0.9; transform: none; }
+    to { opacity: 0; transform: translateY(40px) rotate(12deg) scale(0.8); }
+  }
+  @keyframes grade-slam {
+    0% { opacity: 0; transform: scale(2.6) rotate(-14deg); filter: blur(10px); }
+    55% { opacity: 1; transform: scale(0.9) rotate(3deg); filter: blur(0); }
+    78% { transform: scale(1.04) rotate(-1deg); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes grade-flash {
+    0% { opacity: 0; transform: scale(0.3); }
+    35% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.9); }
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @keyframes ping-soft {
+    0% { opacity: 0.7; transform: scale(1); }
+    80%, 100% { opacity: 0; transform: scale(1.7); }
+  }
+}
+
+/* list ⇄ song: the header stays, the keyboard slides in and out, the screen zooms through */
+@keyframes vt-out-in { to { opacity: 0; transform: scale(1.05); filter: blur(3px); } }
+@keyframes vt-in-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes vt-out-back { to { opacity: 0; transform: scale(0.97); } }
+@keyframes vt-in-back { from { opacity: 0; transform: scale(1.03); } }
+@keyframes vt-dock-in { from { opacity: 0; transform: translateY(100%); } }
+@keyframes vt-dock-out { to { opacity: 0; transform: translateY(100%); } }
+
+html[data-vt="in"]::view-transition-old(root) { animation: 260ms cubic-bezier(0.4, 0, 1, 1) both vt-out-in; }
+html[data-vt="in"]::view-transition-new(root) { animation: 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both vt-in-in; }
+html[data-vt="back"]::view-transition-old(root) { animation: 220ms cubic-bezier(0.4, 0, 1, 1) both vt-out-back; }
+html[data-vt="back"]::view-transition-new(root) { animation: 460ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both vt-in-back; }
+::view-transition-new(keyboard-dock):only-child { animation: 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both vt-dock-in; }
+::view-transition-old(keyboard-dock):only-child { animation: 240ms cubic-bezier(0.4, 0, 1, 1) both vt-dock-out; }
+
+/* ------------------------------------------------------------------ the whole app
+
+   Moving between pages from the menu: the page slides the way the menu goes,
+   the amber underline glides to the new item, the header and keyboard hold still. */
+@keyframes vt-page-out-left { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes vt-page-out-right { to { opacity: 0; transform: translateX(28px); } }
+@keyframes vt-page-in-right { from { opacity: 0; transform: translateX(40px); } }
+@keyframes vt-page-in-left { from { opacity: 0; transform: translateX(-40px); } }
+
+html[data-vt="next"]::view-transition-old(root) { animation: 200ms cubic-bezier(0.4, 0, 1, 1) both vt-page-out-left; }
+html[data-vt="next"]::view-transition-new(root) { animation: 520ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both vt-page-in-right; }
+html[data-vt="prev"]::view-transition-old(root) { animation: 200ms cubic-bezier(0.4, 0, 1, 1) both vt-page-out-right; }
+html[data-vt="prev"]::view-transition-new(root) { animation: 520ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both vt-page-in-left; }
+::view-transition-group(nav-indicator) { animation-duration: 480ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* switching the theme: the new one spreads in a circle from the button */
+@keyframes vt-theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 100%) var(--vt-y, 0)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 100%) var(--vt-y, 0)); }
+}
+html[data-vt="theme"] * { view-transition-name: none !important; }
+html[data-vt="theme"]::view-transition-old(root) { animation: none; }
+html[data-vt="theme"]::view-transition-new(root) { animation: 680ms cubic-bezier(0.65, 0, 0.35, 1) both vt-theme-reveal; }
+
+/* a page's blocks rise into place one after the other (put on the page's column) */
+@keyframes page-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+@layer components {
+  .page-enter > * { animation: page-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .page-enter > :nth-child(2) { animation-delay: 70ms; }
+  .page-enter > :nth-child(3) { animation-delay: 140ms; }
+  .page-enter > :nth-child(4) { animation-delay: 210ms; }
+  .page-enter > :nth-child(n + 5) { animation-delay: 280ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

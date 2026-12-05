@@ -225,7 +225,7 @@ export function Piano({
                   ? cn(WHITE_HELD[hs], "translate-y-px shadow-[inset_0_-2px_0_rgba(0,0,0,0.12)]")
                   : mark
                     ? cn(WHITE_MARK[mark.tone], "shadow-[inset_0_-5px_0_rgba(0,0,0,0.08)]")
-                    : "bg-linear-to-b from-zinc-100 to-white shadow-[inset_0_-5px_0_rgba(0,0,0,0.07)]"
+                    : "bg-white bg-linear-to-b from-zinc-100 to-white shadow-[inset_0_-5px_0_rgba(0,0,0,0.07)]"
               )}
               style={{ left: i * keyW, width: keyW }}
             >

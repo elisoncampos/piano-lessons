@@ -20,8 +20,6 @@ interface MelodyRunProps {
   hands: Hands
   /** tempo for "Ouvir": 1 = as written */
   speed?: number
-  /** "lesson" keeps it to the essentials */
-  variant?: "lesson" | "full"
   onComplete?: (errors: number) => void
   className?: string
 }
@@ -46,7 +44,7 @@ function stepText(notes: MelodyNote[], notation: Notation, hands: Hands) {
  * Plays a melody in "wait mode": the keyboard lights the next note and waits
  * for it. Rhythm comes from listening ("Ouvir") and from the length of each bar.
  */
-export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, variant = "lesson", onComplete, className }: MelodyRunProps) {
+export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete, className }: MelodyRunProps) {
   const notation = useSettings((s) => s.notation)
   const notes = notesIn ?? piece.notes
   const steps = useMemo(() => melodySteps(notes, hands), [notes, hands])
@@ -98,14 +96,6 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, variant = "
     const from = judge.done || judge.index === 0 ? 0 : (step?.at ?? 0)
     player.play(notes, { bpm: piece.bpm, from: from - (from % piece.meter), speed, offset })
   }
-  const seek = (beat: number) => {
-    player.stop()
-    const i = steps.findIndex((s) => s.at >= beat - 1e-6)
-    judge.seek(i < 0 ? steps.length - 1 : i)
-  }
-
-  const bar = step ? Math.floor(step.at / piece.meter) + 1 : null
-  const bars = Math.ceil(steps.length ? (steps[steps.length - 1].at + 0.001) / piece.meter : 1)
   const first = judge.index === 0 && judge.offset == null
 
   return (
@@ -138,10 +128,9 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, variant = "
         currentAt={step?.at ?? null}
         playBeat={player.beat}
         notation={notation}
-        onSeek={variant === "full" ? seek : undefined}
         firstBar={piece.firstBar}
-        height={variant === "full" ? 200 : 140}
-        maxHeight={variant === "full" ? undefined : 210}
+        height={140}
+        maxHeight={210}
       />
 
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -167,11 +156,6 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, variant = "
           >
             <RotateCcwIcon data-icon="inline-start" /> Recomeçar
           </Button>
-        )}
-        {variant === "full" && bar != null && (
-          <span className="text-lg text-muted-foreground tabular-nums">
-            Compasso {bar} de {bars}
-          </span>
         )}
       </div>
     </div>
