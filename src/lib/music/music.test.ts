@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest"
 
+import { evennessScore } from "../evenness"
+
 import {
   buildChord,
   buildScale,
   chordSymbol,
   detect,
+  fingerCrossings,
+  fingerGroups,
   formatNote,
   harmonize,
   isChordMatch,
+  isCrossing,
   romanSymbol,
+  sameFingering,
   scaleRun,
   SCALE_BY_ID,
   scalesContaining,
@@ -223,5 +229,43 @@ describe("fingering", () => {
     const steps = scaleFingerSteps(buildScale(0, "major"), [1, 2, 3, 1, 2, 3, 4, 5], "right", "letter")
     expect(steps[1]).toBe("Depois do E (dedo 3), passe o polegar por baixo até o F.")
     expect(stepsSentence(buildScale(0, "major"))).toBe("Repare: os semitons ficam entre o 3º e o 4º e entre o 7º e o 8º.")
+  })
+})
+
+describe("scale study", () => {
+  it("cuts a fingering into hand positions", () => {
+    const c = scaleFingering(0, "major", "right")!
+    expect(fingerCrossings(c, "right")).toEqual([3])
+    expect(fingerGroups(c, "right")).toEqual([
+      [0, 1, 2],
+      [3, 4, 5, 6, 7],
+    ])
+    // left hand: the 3rd finger crosses over the thumb, from G to A
+    const cl = scaleFingering(0, "major", "left")!
+    expect(fingerGroups(cl, "left")).toEqual([
+      [0, 1, 2, 3, 4],
+      [5, 6, 7],
+    ])
+    // B♭ major starts on the 4th finger: two thumb crossings in one octave
+    expect(fingerCrossings(scaleFingering(10, "major", "right")!, "right")).toEqual([1, 4])
+  })
+
+  it("knows where the hand moves, going up or down", () => {
+    expect(isCrossing(4, 5, 3, 1, "right")).toBe(true) // E→F, thumb under
+    expect(isCrossing(5, 4, 1, 3, "right")).toBe(true) // F→E, 3 over the thumb
+    expect(isCrossing(0, 2, 1, 2, "right")).toBe(false)
+    expect(isCrossing(7, 9, 1, 3, "left")).toBe(true) // G→A, 3 over the thumb
+    expect(isCrossing(0, 2, 5, 4, "left")).toBe(false)
+  })
+
+  it("groups keys that share a fingering", () => {
+    expect(sameFingering(0, "major", "right").sort((a, b) => a - b)).toEqual([2, 4, 7, 9, 11])
+    expect(sameFingering(6, "major", "right")).toEqual([])
+    expect(sameFingering(0, "dorian", "right")).toEqual([])
+  })
+
+  it("scores how even a run was", () => {
+    expect(evennessScore([300, 300, 300, 300])).toBe(100)
+    expect(evennessScore([300, 300, 600, 300])).toBeLessThan(80)
   })
 })

@@ -18,6 +18,7 @@ import { MelodyRoll } from "@/components/practice/melody-roll"
 import { MelodyRun } from "@/components/practice/melody-run"
 import { ScaleRun } from "@/components/practice/scale-run"
 import { Deck } from "@/components/deck/deck"
+import { SlideLead as Lead, SlideTitle as Title } from "@/components/deck/slide-text"
 import { Disclosure } from "@/components/music/disclosure"
 import { MidiFilePicker, PartRoles, rolesSummary, type Draft } from "@/components/songs/midi-import"
 import { Button } from "@/components/ui/button"
@@ -115,22 +116,6 @@ function fingerHint(notes: number[], notation: Notation, spelling?: Record<numbe
 }
 
 // ------------------------------------------------------------------ steps
-
-// sizes follow the slide's room (cqh/cqw = % of the deck's height/width), so a step never needs scrolling
-function Title({ children }: { children: string }) {
-  return (
-    <h1 className="max-w-2xl text-[clamp(1.75rem,min(9cqh,7cqw),3rem)] leading-tight font-semibold tracking-tight text-balance">
-      {children}
-    </h1>
-  )
-}
-
-function Lead({ children }: { children?: string }) {
-  if (!children) return null
-  return (
-    <p className="max-w-xl text-[clamp(1.125rem,min(5cqh,4.5cqw),1.5rem)] text-balance text-muted-foreground">{children}</p>
-  )
-}
 
 function LookDown() {
   return (

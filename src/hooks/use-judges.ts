@@ -79,7 +79,7 @@ export function useChordJudge({ target, bassPc = null, onSuccess, onMiss }: Chor
 
 interface SequenceJudgeOptions {
   rootPc: number
-  /** semitone offsets from the first note (first must be 0) */
+  /** semitone offsets from the root; the run may start on any of them */
   run: number[]
   enabled: boolean
   /** change it to restart the run */
@@ -94,6 +94,8 @@ interface SequenceState {
   done: boolean
   wrongMidi: number | null
   wrongAt: number
+  /** when each note of the run was hit (performance.now), for evenness */
+  times: number[]
 }
 
 const initialSeq = (): SequenceState => ({
@@ -103,9 +105,10 @@ const initialSeq = (): SequenceState => ({
   done: false,
   wrongMidi: null,
   wrongAt: 0,
+  times: [],
 })
 
-/** Follows a melodic run (scale) note by note. The first root played (any octave) anchors it. */
+/** Follows a melodic run (scale) note by note. Its first note, played in any octave, anchors it. */
 export function useSequenceJudge({ rootPc, run, enabled, resetKey, onComplete }: SequenceJudgeOptions) {
   const st = useRef<SequenceState>(initialSeq())
   const [snap, setSnap] = useState<SequenceState>(initialSeq)
@@ -126,9 +129,10 @@ export function useSequenceJudge({ rootPc, run, enabled, resetKey, onComplete }:
       const s = st.current
       if (s.done) return
       if (s.anchor == null) {
-        if (mod12(e.midi) === mod12(rootPc)) {
+        if (mod12(e.midi) === mod12(rootPc + run[0])) {
           s.anchor = e.midi - run[0]
           s.index = 1
+          s.times = [performance.now()]
         } else {
           s.errors++
           s.wrongMidi = e.midi
@@ -138,6 +142,7 @@ export function useSequenceJudge({ rootPc, run, enabled, resetKey, onComplete }:
         const expected = s.anchor + run[s.index]
         if (e.midi === expected) {
           s.index++
+          s.times = [...s.times, performance.now()]
           if (s.index >= run.length) {
             s.done = true
             done.current?.(s.errors)

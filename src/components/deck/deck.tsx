@@ -121,7 +121,7 @@ function Slide({ children, className, contentClassName }: { children: ReactNode;
       ref={box}
       data-deck-slide
       className={cn(
-        "absolute inset-0 flex flex-col items-center px-6 py-4",
+        "absolute inset-0 flex flex-col items-center px-4 py-4 sm:px-6",
         fit.scroll ? "justify-start overflow-y-auto" : "justify-center overflow-hidden",
         className
       )}
