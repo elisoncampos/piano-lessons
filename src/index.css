@@ -5,6 +5,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* inside a slide deck (components/deck) that has little height to spare */
+@custom-variant short {
+  @container deck (max-height: 28rem) {
+    @slot;
+  }
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;

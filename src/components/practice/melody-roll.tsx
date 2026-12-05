@@ -18,6 +18,8 @@ interface MelodyRollProps {
   /** number shown on the first bar, minus one (a stretch cut out of a longer song) */
   firstBar?: number
   height?: number
+  /** cap for wide pieces (they grow taller to keep chords readable) */
+  maxHeight?: number
   className?: string
 }
 
@@ -54,6 +56,7 @@ export function MelodyRoll({
   onSeek,
   firstBar = 0,
   height: minHeight = 160,
+  maxHeight = MAX_H,
   className,
 }: MelodyRollProps) {
   const [ref, width] = useWidth()
@@ -66,9 +69,9 @@ export function MelodyRoll({
     const hi = Math.max(...midis)
     const span = Math.max(8, hi - lo)
     const length = notes.reduce((end, n) => Math.max(end, n.at + n.dur), 0)
-    const height = Math.max(minHeight, Math.min(MAX_H, span * MIN_ROW + NOTE_H + 24))
+    const height = Math.max(minHeight, Math.min(maxHeight, span * MIN_ROW + NOTE_H + 24))
     return { lo, rowH: (height - 24 - NOTE_H) / span, length, height }
-  }, [notes, minHeight])
+  }, [notes, minHeight, maxHeight])
 
   const focus = playBeat ?? currentAt ?? length
   const shift = anchor - focus * ppb
