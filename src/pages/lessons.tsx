@@ -17,10 +17,11 @@ import { chordMarks, fingersByNote, spellingLabels } from "@/components/piano/ma
 import { MelodyRoll } from "@/components/practice/melody-roll"
 import { MelodyRun } from "@/components/practice/melody-run"
 import { ScaleRun } from "@/components/practice/scale-run"
+import { Deck } from "@/components/deck/deck"
 import { Disclosure } from "@/components/music/disclosure"
 import { MidiFilePicker, PartRoles, rolesSummary, type Draft } from "@/components/songs/midi-import"
 import { Button } from "@/components/ui/button"
-import { LESSON_BY_ID, LESSONS, PARTS, type Lesson, type Show, type Step, type Task } from "@/content/lessons"
+import { LESSON_BY_ID, LESSONS, PARTS, type Lesson, type Part, type Show, type Step, type Task } from "@/content/lessons"
 import { SLOTS, type SongSlot } from "@/content/pieces"
 import { usePiecePlayer } from "@/hooks/use-piece-player"
 import { cn } from "@/lib/utils"
@@ -115,13 +116,20 @@ function fingerHint(notes: number[], notation: Notation, spelling?: Record<numbe
 
 // ------------------------------------------------------------------ steps
 
+// sizes follow the slide's room (cqh/cqw = % of the deck's height/width), so a step never needs scrolling
 function Title({ children }: { children: string }) {
-  return <h1 className="max-w-2xl text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">{children}</h1>
+  return (
+    <h1 className="max-w-2xl text-[clamp(1.75rem,min(9cqh,7cqw),3rem)] leading-tight font-semibold tracking-tight text-balance">
+      {children}
+    </h1>
+  )
 }
 
 function Lead({ children }: { children?: string }) {
   if (!children) return null
-  return <p className="max-w-xl text-xl text-balance text-muted-foreground md:text-2xl">{children}</p>
+  return (
+    <p className="max-w-xl text-[clamp(1.125rem,min(5cqh,4.5cqw),1.5rem)] text-balance text-muted-foreground">{children}</p>
+  )
 }
 
 function LookDown() {
@@ -199,6 +207,7 @@ function ListenStep({ step, piece, hands = "both" }: { step: Step; piece: Piece;
         playBeat={player.beat}
         notation={notation}
         height={140}
+        maxHeight={210}
       />
       <Button
         variant="outline"
@@ -627,8 +636,8 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const pct = Math.round((Math.min(index, total) / total) * 100)
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-5">
-      <header className="flex items-center gap-4">
+    <div className="flex h-full flex-col">
+      <header className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-4 px-6 pt-4">
         <Button variant="ghost" size="icon-lg" nativeButton={false} render={<Link to="/" />} aria-label="Sair da lição">
           <XIcon className="size-5" />
         </Button>
@@ -645,7 +654,13 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 py-10 text-center">
+      <Deck
+        index={index}
+        label={lesson.title}
+        onPrev={index > 0 ? () => go(index - 1) : undefined}
+        onNext={canContinue && !finished ? () => go(index + 1) : undefined}
+        contentClassName="flex max-w-3xl flex-col items-center gap-6 text-center short:gap-4"
+      >
         {finished ? (
           <Finished lesson={lesson} onRestart={() => go(0)} />
         ) : step?.importSong ? (
@@ -669,10 +684,10 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
         ) : step ? (
           <SayStep key={index} step={step} />
         ) : null}
-      </div>
+      </Deck>
 
       {!finished && (
-        <footer className="sticky bottom-0 -mx-6 flex items-center justify-between gap-3 bg-background/95 px-6 py-3 backdrop-blur">
+        <footer className="mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between gap-3 px-6 pt-1 pb-4">
           <Button variant="ghost" size="xl" onClick={() => go(index - 1)} className={cn(index === 0 && "invisible")}>
             <ArrowLeftIcon data-icon="inline-start" /> Voltar
           </Button>
@@ -737,87 +752,239 @@ export function LessonPage() {
 
 // ------------------------------------------------------------------ home
 
-export function LessonsPage() {
-  const lessonsDone = useProgress((s) => s.lessonsDone)
-  const count = LESSONS.filter((l) => lessonsDone[l.id]).length
-  const nextUp = LESSONS.find((l) => !lessonsDone[l.id])
-  const hasMidi = useHasMidi()
-  useKeyboardDisplay(null)
+/** Which home slide was showing, so leaving a lesson brings you back to its part. */
+let lastHomeSlide = 0
 
+type Done = Record<string, number | undefined>
+
+function lessonsOf(part: Part) {
+  return LESSONS.filter((l) => l.part === part.title)
+}
+
+function LessonRow({ lesson, done, isNext }: { lesson: Lesson; done: boolean; isNext: boolean }) {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-14 px-6 py-12">
-      <section className="flex flex-col items-start gap-5">
-        <h1 className="text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">
+    <Link
+      to={`/licao/${lesson.id}`}
+      className={cn(
+        "flex items-center gap-4 rounded-xl px-3 py-2.5 text-lg transition-colors hover:bg-muted",
+        isNext && "bg-amber-500/10 hover:bg-amber-500/15"
+      )}
+    >
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-full text-base font-semibold",
+          done ? "bg-emerald-500 text-white" : isNext ? "bg-amber-400 text-amber-950" : "bg-muted text-muted-foreground"
+        )}
+      >
+        {done ? <CheckIcon className="size-5" aria-label="Concluída" /> : LESSONS.indexOf(lesson) + 1}
+      </span>
+      <span className={cn("flex-1", done && "text-muted-foreground")}>{lesson.title}</span>
+      {isNext && <ArrowRightIcon className="size-5 text-amber-500" aria-hidden />}
+    </Link>
+  )
+}
+
+function Cover({
+  done,
+  nextUp,
+  onPart,
+}: {
+  done: Done
+  nextUp: Lesson | undefined
+  onPart: (part: number) => void
+}) {
+  const count = LESSONS.filter((l) => done[l.id]).length
+  const hasMidi = useHasMidi()
+  return (
+    <div className="grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] md:gap-16">
+      <section className="flex flex-col items-start gap-5 short:gap-4">
+        <h1
+          data-stagger
+          className="text-[clamp(2.25rem,min(12cqh,8cqw),3.75rem)] leading-[1.05] font-semibold tracking-tight text-balance"
+        >
           {count === 0 ? "Aprenda piano do zero." : "Bom te ver de novo."}
         </h1>
-        <p className="max-w-xl text-xl text-muted-foreground">
+        <p data-stagger className="max-w-xl text-xl text-pretty text-muted-foreground">
           {count === 0
             ? "Do primeiro Dó até as músicas dos jogos. Lições curtas, uma ideia por tela."
             : nextUp
               ? `Você já fez ${count} de ${LESSONS.length} lições. Vamos para a próxima?`
               : "Você fez todas as lições. Que tal tocar livre?"}
         </p>
-        {nextUp && (
-          <Button size="xl" nativeButton={false} render={<Link to={`/licao/${nextUp.id}`} />}>
-            {count === 0 ? "Começar" : `Continuar: ${nextUp.title}`} <ArrowRightIcon data-icon="inline-end" />
-          </Button>
-        )}
+        <div data-stagger className="pt-1">
+          {nextUp ? (
+            <Button size="xl" nativeButton={false} render={<Link to={`/licao/${nextUp.id}`} />}>
+              {count === 0 ? "Começar" : `Continuar: ${nextUp.title}`} <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          ) : (
+            <Button size="xl" nativeButton={false} render={<Link to="/livre" />}>
+              Tocar livre <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          )}
+        </div>
         {!hasMidi && (
-          <p className="max-w-xl text-base text-muted-foreground">
+          <p data-stagger className="max-w-md text-base text-pretty text-muted-foreground">
             Sem teclado MIDI conectado. Dá para clicar nas teclas lá embaixo, mas acordes ficam bem mais fáceis com um
             teclado de verdade ligado no computador.
           </p>
         )}
       </section>
 
-      {PARTS.map((part) => (
-        <section key={part.title} className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1 px-3">
-            <h2 className="text-xl font-semibold tracking-tight">
-              {part.title}
-              {part.optional && <span className="ml-2 text-base font-normal text-muted-foreground">opcional</span>}
-            </h2>
-            {part.goal && (
-              <p className="flex items-center gap-2 text-base text-muted-foreground">
-                <MusicIcon className="size-4 shrink-0 text-amber-500" aria-hidden /> No fim você toca {part.goal}.
-              </p>
-            )}
-          </div>
-          <ol className="flex flex-col">
-            {LESSONS.filter((l) => l.part === part.title).map((l) => {
-              const n = LESSONS.indexOf(l) + 1
-              const done = !!lessonsDone[l.id]
-              const isNext = nextUp?.id === l.id
-              return (
-                <li key={l.id}>
-                  <Link
-                    to={`/licao/${l.id}`}
+      <nav aria-label="Partes do curso" className="hidden flex-col md:flex">
+        <p data-stagger className="px-3 pb-2 text-sm text-muted-foreground">
+          {PARTS.length} partes
+        </p>
+        <ol className="flex flex-col">
+          {PARTS.map((part, i) => {
+            const lessons = lessonsOf(part)
+            const n = lessons.filter((l) => done[l.id]).length
+            const current = !!nextUp && nextUp.part === part.title
+            return (
+              <li key={part.title} data-stagger>
+                <button
+                  type="button"
+                  onClick={() => onPart(i + 1)}
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted"
+                >
+                  <span
                     className={cn(
-                      "flex items-center gap-4 rounded-xl px-3 py-3 text-lg transition-colors hover:bg-muted",
-                      isNext && "bg-amber-500/10 hover:bg-amber-500/15"
+                      "w-4 text-sm tabular-nums",
+                      current ? "font-semibold text-amber-500" : "text-muted-foreground"
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-full text-base font-semibold",
-                        done
-                          ? "bg-emerald-500 text-white"
-                          : isNext
-                            ? "bg-amber-400 text-amber-950"
-                            : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {done ? <CheckIcon className="size-5" aria-label="Concluída" /> : n}
+                    {i + 1}
+                  </span>
+                  <span className={cn("flex-1 truncate", n === lessons.length && "text-muted-foreground")}>
+                    {part.title}
+                  </span>
+                  {n === lessons.length ? (
+                    <CheckIcon className="size-4 text-emerald-500" aria-label="Concluída" />
+                  ) : n > 0 ? (
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {n}/{lessons.length}
                     </span>
-                    <span className={cn("flex-1", done && "text-muted-foreground")}>{l.title}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
-      ))}
+                  ) : null}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
     </div>
   )
 }
 
+function PartSlide({ part, n, done, nextUp }: { part: Part; n: number; done: Done; nextUp: Lesson | undefined }) {
+  const lessons = lessonsOf(part)
+  const count = lessons.filter((l) => done[l.id]).length
+  return (
+    <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-16">
+      <header className="flex flex-col gap-3">
+        <p data-stagger className="text-base font-medium text-amber-500">
+          Parte {n}
+          {part.optional && <span className="font-normal text-muted-foreground"> · opcional</span>}
+        </p>
+        <h2
+          data-stagger
+          className="text-[clamp(2rem,min(10cqh,7cqw),3rem)] leading-tight font-semibold tracking-tight text-balance"
+        >
+          {part.title}
+        </h2>
+        {part.goal && (
+          <p data-stagger className="flex items-start gap-2 text-lg text-pretty text-muted-foreground">
+            <MusicIcon className="mt-1.5 size-4 shrink-0 text-amber-500" aria-hidden /> No fim você toca {part.goal}.
+          </p>
+        )}
+        <p data-stagger className="text-base text-muted-foreground">
+          {count === lessons.length
+            ? "Parte concluída."
+            : count
+              ? `${count} de ${lessons.length} lições feitas.`
+              : `${lessons.length} lições.`}
+        </p>
+      </header>
+      <ol className="flex flex-col gap-1">
+        {lessons.map((l) => (
+          <li key={l.id} data-stagger>
+            <LessonRow lesson={l} done={!!done[l.id]} isNext={nextUp?.id === l.id} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+export function LessonsPage() {
+  const lessonsDone = useProgress((s) => s.lessonsDone)
+  const nextUp = LESSONS.find((l) => !lessonsDone[l.id])
+  useKeyboardDisplay(null)
+
+  const slides = [
+    { label: "Início", done: false },
+    ...PARTS.map((p, i) => ({
+      label: `Parte ${i + 1}: ${p.title}`,
+      done: lessonsOf(p).every((l) => lessonsDone[l.id]),
+    })),
+  ]
+  const [index, setIndex] = useState(() => Math.min(lastHomeSlide, slides.length - 1))
+  useEffect(() => {
+    lastHomeSlide = index
+  }, [index])
+  const go = (to: number) => setIndex(Math.max(0, Math.min(slides.length - 1, to)))
+  const part = PARTS[index - 1]
+
+  return (
+    <div className="flex h-full flex-col">
+      <Deck
+        index={index}
+        label="Lições"
+        onPrev={index > 0 ? () => go(index - 1) : undefined}
+        onNext={index < slides.length - 1 ? () => go(index + 1) : undefined}
+        slideClassName="px-6 md:px-10"
+        contentClassName="max-w-5xl"
+      >
+        {part ? (
+          <PartSlide part={part} n={index} done={lessonsDone} nextUp={nextUp} />
+        ) : (
+          <Cover done={lessonsDone} nextUp={nextUp} onPart={go} />
+        )}
+      </Deck>
+
+      <nav aria-label="Slides" className="flex shrink-0 items-center justify-center gap-2 pb-3">
+        <Button variant="ghost" size="icon-lg" aria-label="Anterior" disabled={index === 0} onClick={() => go(index - 1)}>
+          <ArrowLeftIcon className="size-5" />
+        </Button>
+        <div className="flex items-center">
+          {slides.map((s, k) => (
+            <button
+              key={s.label}
+              type="button"
+              aria-label={s.label}
+              aria-current={k === index ? "step" : undefined}
+              onClick={() => go(k)}
+              className="group flex h-9 items-center px-1"
+            >
+              <span
+                className={cn(
+                  "h-2 rounded-full transition-[width,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                  k === index
+                    ? "w-7 bg-amber-500"
+                    : cn("w-2 group-hover:bg-muted-foreground/70", s.done ? "bg-emerald-500/80" : "bg-muted-foreground/30")
+                )}
+              />
+            </button>
+          ))}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label="Próximo"
+          disabled={index === slides.length - 1}
+          onClick={() => go(index + 1)}
+        >
+          <ArrowRightIcon className="size-5" />
+        </Button>
+      </nav>
+    </div>
+  )
+}

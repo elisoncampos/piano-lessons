@@ -141,6 +141,7 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, variant = "
         onSeek={variant === "full" ? seek : undefined}
         firstBar={piece.firstBar}
         height={variant === "full" ? 200 : 140}
+        maxHeight={variant === "full" ? undefined : 210}
       />
 
       <div className="flex flex-wrap items-center justify-center gap-3">
