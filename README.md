@@ -40,6 +40,7 @@ midi/Zelda - Ocarina of Time/Song of Storms - G-Han [NinSheetMusic].mid
 Cada pasta vira uma seção da lista de músicas (`Zelda - Ocarina of Time` aparece como “Zelda: Ocarina of Time”), da mais fácil para a mais difícil.
 O nome do arquivo diz a música, quem fez o arranjo e de onde veio; só a música é obrigatória.
 O app adivinha as mãos e deixa uma nota por vez em cada mão, como na importação.
+Arquivo MIDI não traz dedilhado, então o app calcula um para cada mão, nessas músicas e nas que você importar: mantém a mão numa posição de cinco dedos enquanto a melodia deixa, passa o polegar nas escalas, tira o polegar das teclas pretas e muda a mão de lugar nas pausas (`src/lib/music/auto-fingering.ts`).
 Os arquivos só são baixados quando a lista de músicas (ou a aula que usa um deles) abre.
 O resto do conteúdo foi escrito para o app ou é de domínio público.
 

@@ -1,4 +1,5 @@
 import type { Hand } from "@/lib/music/fingering"
+import { withFingers } from "@/lib/music/auto-fingering"
 import type { MelodyNote, Piece } from "@/lib/music/melody"
 
 /** A Standard MIDI File reduced to what a practice session needs. */
@@ -264,13 +265,14 @@ export function pieceFromMidi(
     .map((n) => ({ ...n, at: Math.round((n.at - shift) * SUB) / SUB }))
     .sort((a, b) => a.at - b.at || a.midi - b.midi)
 
-  return {
+  // MIDI files carry no fingering: work one out for each hand
+  return withFingers({
     id: opts.id,
     title: opts.title,
     bpm: Math.round(60_000_000 / data.usPerBeat),
     meter: data.meter,
     notes: out,
-  }
+  })
 }
 
 /** Where each hand starts, before the music moves them: an octave above and below middle C. */
