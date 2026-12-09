@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import type { GameMode, Grade } from "@/lib/game/song-game"
+import { withFingers } from "@/lib/music/auto-fingering"
 import type { Hands, Piece } from "@/lib/music/melody"
 
 export interface SavedSong {
@@ -68,6 +69,14 @@ interface SongsState {
   setLastSong: (id: string) => void
 }
 
+/** Saved state from an older version of the app, brought up to date. */
+export function migrateSongs(stored: unknown, version: number) {
+  const state = stored as SongsState
+  // v2: MIDI imports get fingers; songs imported before that get them now
+  if (version < 2) state.songs = (state.songs ?? []).map((song) => ({ ...song, piece: withFingers(song.piece) }))
+  return state
+}
+
 export const useSongs = create<SongsState>()(
   persist(
     (set, get) => ({
@@ -98,7 +107,11 @@ export const useSongs = create<SongsState>()(
       },
       setLastSong: (id) => set({ lastSong: id }),
     }),
-    { name: "tonica-songs", version: 1 }
+    {
+      name: "tonica-songs",
+      version: 2,
+      migrate: migrateSongs,
+    }
   )
 )
 
