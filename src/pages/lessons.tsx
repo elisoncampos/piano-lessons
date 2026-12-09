@@ -18,6 +18,7 @@ import { MelodyRoll } from "@/components/practice/melody-roll"
 import { MelodyRun } from "@/components/practice/melody-run"
 import { ScaleRun } from "@/components/practice/scale-run"
 import { Deck } from "@/components/deck/deck"
+import { HotkeyButton } from "@/components/game/hotkeys"
 import { SlideLead as Lead, SlideTitle as Title } from "@/components/deck/slide-text"
 import { Disclosure } from "@/components/music/disclosure"
 import { MidiFilePicker, PartRoles, rolesSummary, type Draft } from "@/components/songs/midi-import"
@@ -137,9 +138,9 @@ function SayStep({ step }: { step: Step }) {
       <Lead>{step.text}</Lead>
       {visual && (
         <div className="flex flex-col items-center gap-4 pt-2">
-          <Button variant="outline" size="xl" onClick={visual.play}>
+          <HotkeyButton hotkey="listen" variant="outline" size="xl" onPress={visual.play}>
             <Volume2Icon data-icon="inline-start" /> Ouvir
-          </Button>
+          </HotkeyButton>
           <LookDown />
         </div>
       )}
@@ -194,10 +195,11 @@ function ListenStep({ step, piece, hands = "both" }: { step: Step; piece: Piece;
         height={140}
         maxHeight={210}
       />
-      <Button
+      <HotkeyButton
+        hotkey="listen"
         variant="outline"
         size="xl"
-        onClick={() => (player.playing ? player.stop() : player.play(piece.notes, { bpm: piece.bpm }))}
+        onPress={() => (player.playing ? player.stop() : player.play(piece.notes, { bpm: piece.bpm }))}
       >
         {player.playing ? (
           <>
@@ -208,7 +210,7 @@ function ListenStep({ step, piece, hands = "both" }: { step: Step; piece: Piece;
             <Volume2Icon data-icon="inline-start" /> Ouvir
           </>
         )}
-      </Button>
+      </HotkeyButton>
     </>
   )
 }
@@ -540,9 +542,9 @@ function ChordStep({
         ) : showKeys ? (
           <LookDown />
         ) : (
-          <Button variant="outline" size="xl" onClick={() => setRevealed(true)}>
+          <HotkeyButton hotkey="hint" variant="outline" size="xl" onPress={() => setRevealed(true)}>
             <EyeIcon data-icon="inline-start" /> Mostrar a resposta
-          </Button>
+          </HotkeyButton>
         )}
       </div>
     </>
@@ -607,17 +609,6 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const onSolved = useMemo(() => () => setSolvedAt(index), [index])
   const onAdvance = useMemo(() => () => goRef.current(index + 1), [index])
 
-  // Enter continues, so the hands can stay on the keyboard
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || !canContinue || finished) return
-      if (e.target instanceof HTMLElement && e.target.closest("button, a, input, textarea, select")) return
-      goRef.current(index + 1)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [canContinue, finished, index])
-
   const pct = Math.round((Math.min(index, total) / total) * 100)
 
   return (
@@ -677,9 +668,10 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <ArrowLeftIcon data-icon="inline-start" /> Voltar
           </Button>
           {canContinue ? (
-            <Button size="xl" onClick={() => go(index + 1)} className="min-w-44">
+            // Enter continues too, so the hands can stay on the keyboard
+            <HotkeyButton hotkey="next" size="xl" onPress={() => go(index + 1)} className="min-w-44">
               {index === total - 1 ? "Concluir" : "Continuar"} <ArrowRightIcon data-icon="inline-end" />
-            </Button>
+            </HotkeyButton>
           ) : (
             <Button variant="ghost" size="xl" onClick={() => go(index + 1)} className="text-muted-foreground">
               Pular

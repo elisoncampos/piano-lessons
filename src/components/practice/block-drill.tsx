@@ -1,8 +1,8 @@
-import { CheckIcon, RotateCcwIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { RestartButton } from "@/components/game/hotkeys"
 import { NoteChip } from "@/components/music/note-chip"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { joinList, mod12 } from "@/lib/music"
 import { useInput } from "@/store/input"
@@ -135,15 +135,15 @@ export function BlockDrill({
         ))}
       </ol>
 
-      <Button
+      <RestartButton
         variant="ghost"
-        onClick={() => {
+        size="lg"
+        disabled={index === 0 && hitAt == null}
+        onRestart={() => {
           setIndex(0)
           setHitAt(null)
         }}
-      >
-        <RotateCcwIcon data-icon="inline-start" /> Recomeçar
-      </Button>
+      />
     </div>
   )
 }

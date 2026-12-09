@@ -1,8 +1,8 @@
 import { CheckIcon, EyeIcon, EyeOffIcon, XIcon } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
+import { HotkeyButton } from "@/components/game/hotkeys"
 import { HandGuide } from "@/components/music/hand-guide"
-import { Button } from "@/components/ui/button"
 import { useChordJudge } from "@/hooks/use-judges"
 import { usePop } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -164,10 +164,10 @@ export function ChordTarget({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button variant="outline" size="xl" onClick={() => setHint((h) => !h)}>
+        <HotkeyButton hotkey="hint" variant="outline" size="xl" onPress={() => setHint((h) => !h)}>
           {hint ? <EyeOffIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
           {hint ? "Esconder a dica" : "Mostrar como tocar"}
-        </Button>
+        </HotkeyButton>
         {actions}
       </div>
     </div>

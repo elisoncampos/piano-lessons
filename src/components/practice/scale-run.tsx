@@ -1,8 +1,8 @@
-import { CheckIcon, RotateCcwIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 import { useMemo } from "react"
 
+import { RestartButton } from "@/components/game/hotkeys"
 import { NoteChip } from "@/components/music/note-chip"
-import { Button } from "@/components/ui/button"
 import { useSequenceJudge } from "@/hooks/use-judges"
 import { cn } from "@/lib/utils"
 import { FINGER_NAMES, isCrossing, runFingering, scaleFingering, type Hand } from "@/lib/music/fingering"
@@ -224,9 +224,7 @@ export function ScaleRun({
             {seq.errors} erro{seq.errors === 1 ? "" : "s"}
           </span>
         )}
-        <Button variant="ghost" onClick={seq.restart}>
-          <RotateCcwIcon data-icon="inline-start" /> Recomeçar
-        </Button>
+        <RestartButton variant="ghost" size="lg" disabled={seq.anchor == null && seq.errors === 0} onRestart={seq.restart} />
       </div>
     </div>
   )
