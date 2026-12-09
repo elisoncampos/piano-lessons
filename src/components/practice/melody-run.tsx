@@ -1,8 +1,8 @@
-import { CheckIcon, RotateCcwIcon, SquareIcon, Volume2Icon } from "lucide-react"
+import { CheckIcon, SquareIcon, Volume2Icon } from "lucide-react"
 import { useMemo } from "react"
 
+import { HotkeyButton, RestartButton } from "@/components/game/hotkeys"
 import { MelodyRoll } from "@/components/practice/melody-roll"
-import { Button } from "@/components/ui/button"
 import { useMelodyJudge } from "@/hooks/use-melody-judge"
 import { usePiecePlayer } from "@/hooks/use-piece-player"
 import { cn } from "@/lib/utils"
@@ -97,6 +97,7 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
     player.play(notes, { bpm: piece.bpm, from: from - (from % piece.meter), speed, offset })
   }
   const first = judge.index === 0 && judge.offset == null
+  const dirty = judge.index > 0 || judge.done || judge.errors > 0 || judge.got.length > 0
 
   return (
     <div className={cn("flex w-full flex-col items-center gap-5", className)}>
@@ -134,7 +135,7 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
       />
 
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button variant="outline" size="xl" onClick={listen}>
+        <HotkeyButton hotkey="listen" variant="outline" size="xl" onPress={listen}>
           {player.playing ? (
             <>
               <SquareIcon data-icon="inline-start" /> Parar
@@ -144,19 +145,17 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
               <Volume2Icon data-icon="inline-start" /> Ouvir
             </>
           )}
-        </Button>
-        {(judge.index > 0 || judge.done) && (
-          <Button
-            variant="ghost"
-            size="xl"
-            onClick={() => {
-              player.stop()
-              judge.restart()
-            }}
-          >
-            <RotateCcwIcon data-icon="inline-start" /> Recomeçar
-          </Button>
-        )}
+        </HotkeyButton>
+        {/* there from the first wrong key, so a slip never has to be carried to the end */}
+        <RestartButton
+          variant="ghost"
+          size="xl"
+          disabled={!dirty}
+          onRestart={() => {
+            player.stop()
+            judge.restart()
+          }}
+        />
       </div>
     </div>
   )

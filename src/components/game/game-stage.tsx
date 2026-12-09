@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
+import { useHotkey } from "@/hooks/use-hotkey"
 import { useSongGame } from "@/hooks/use-song-game"
 import { cn } from "@/lib/utils"
 import type { Fx, GameMode, GameNote, GameResult, GameSnapshot, GameStatus, Grade, SongGame } from "@/lib/game/song-game"
@@ -14,6 +15,7 @@ import { useSettings } from "@/store/settings"
 import { scoreKey, useSongs } from "@/store/songs"
 import { GradeLetter } from "./badges"
 import { Counter } from "./counter"
+import { KEYS, KeyCap } from "./hotkeys"
 import { HAND_LABEL, MODES } from "./modes"
 import { ENTER, delay, reducedMotion, usePop } from "@/lib/motion"
 import { NoteHighway } from "./note-highway"
@@ -116,10 +118,19 @@ export function GameStage({
     return () => window.removeEventListener("keydown", onKey)
   }, [game])
 
+  const retryIcon = useRef<SVGSVGElement>(null)
   const retry = () => {
+    if (!reducedMotion())
+      retryIcon.current?.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
+        duration: 560,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      })
     game.restart()
     game.play()
   }
+  // R starts over from anywhere: mid-song, paused or on the results
+  const canRetry = snap.status !== "idle"
+  const rDown = useHotkey(KEYS.restart.code, canRetry && retry) && canRetry
   const bars = Math.max(1, Math.ceil((game.end - 1e-6) / piece.meter))
   const firstBar = piece.firstBar ?? 0
   const bpm = Math.round(piece.bpm * speed)
@@ -165,12 +176,17 @@ export function GameStage({
               <Button
                 variant="ghost"
                 size="icon-lg"
-                className={DARK_GHOST}
+                className={cn(DARK_GHOST, "relative data-[hotkey=down]:translate-y-px data-[hotkey=down]:bg-white/10")}
                 aria-label="Recomeçar"
-                disabled={snap.status === "idle"}
+                aria-keyshortcuts="R"
+                data-hotkey={rDown ? "down" : undefined}
+                disabled={!canRetry}
                 onClick={retry}
               >
-                <RotateCcwIcon className="transition-transform duration-300 group-hover/button:-rotate-45" />
+                <RotateCcwIcon ref={retryIcon} className="transition-transform duration-300 group-hover/button:-rotate-45" />
+                <KeyCap size="sm" pressed={rDown} className="absolute -right-0.5 -bottom-0.5 h-4 min-w-4 rounded-[4px] px-0.5 text-[10px]">
+                  R
+                </KeyCap>
               </Button>
               <Button
                 variant="ghost"
@@ -211,6 +227,7 @@ export function GameStage({
               bpm={piece.bpm}
               speed={speed}
               onAgain={() => game.play()}
+              againKey={rDown}
               onMode={onMode}
               onSpeed={(s) => {
                 onSpeed(s)
@@ -220,7 +237,7 @@ export function GameStage({
               onExit={onExit}
             />
           ) : screen.status === "paused" ? (
-            <PauseMenu onResume={() => game.play()} onRetry={retry} onExit={onExit} />
+            <PauseMenu onResume={() => game.play()} onRetry={retry} retryKey={rDown} onExit={onExit} />
           ) : (
             <Start game={game} mode={mode} hands={hands} />
           )}
@@ -522,7 +539,18 @@ function Start({ game, mode, hands }: { game: SongGame; mode: GameMode; hands: H
   )
 }
 
-function PauseMenu({ onResume, onRetry, onExit }: { onResume: () => void; onRetry: () => void; onExit: () => void }) {
+function PauseMenu({
+  onResume,
+  onRetry,
+  retryKey,
+  onExit,
+}: {
+  onResume: () => void
+  onRetry: () => void
+  /** R is down */
+  retryKey: boolean
+  onExit: () => void
+}) {
   return (
     <div className="flex w-full max-w-64 flex-col items-stretch gap-2 text-center">
       <p className={cn(ENTER, "pb-3 text-3xl font-black tracking-wide uppercase italic zoom-in-125")}>Pausado</p>
@@ -535,8 +563,11 @@ function PauseMenu({ onResume, onRetry, onExit }: { onResume: () => void; onRetr
       >
         <PlayIcon data-icon="inline-start" className="fill-current" /> Continuar
       </Button>
-      <Button size="xl" variant="outline" onClick={onRetry} className={cn(ENTER, "slide-in-from-bottom-2")} style={delay(110)}>
+      <Button size="xl" variant="outline" onClick={onRetry} aria-keyshortcuts="R" className={cn(ENTER, "slide-in-from-bottom-2")} style={delay(110)}>
         <RotateCcwIcon data-icon="inline-start" /> Recomeçar
+        <KeyCap pressed={retryKey} className="ml-1">
+          R
+        </KeyCap>
       </Button>
       <Button size="xl" variant="ghost" className={cn(ENTER, DARK_GHOST, "slide-in-from-bottom-2")} style={delay(160)} onClick={onExit}>
         <ListIcon data-icon="inline-start" /> Escolher outra música
@@ -567,6 +598,7 @@ function Results({
   bpm,
   speed,
   onAgain,
+  againKey,
   onMode,
   onSpeed,
   onExit,
@@ -577,6 +609,8 @@ function Results({
   bpm: number
   speed: number
   onAgain: () => void
+  /** R (play again) is down */
+  againKey: boolean
   onMode: (m: GameMode) => void
   onSpeed: (s: number) => void
   onExit: () => void
@@ -599,8 +633,11 @@ function Results({
           <Button size="xl" autoFocus onClick={() => onMode("wait")} className="bg-amber-400 font-bold text-amber-950 hover:bg-amber-300">
             Tocar no seu tempo
           </Button>
-          <Button size="xl" variant="outline" onClick={onAgain}>
+          <Button size="xl" variant="outline" onClick={onAgain} aria-keyshortcuts="R">
             Ouvir de novo
+            <KeyCap pressed={againKey} className="ml-1">
+              R
+            </KeyCap>
           </Button>
           {exit}
         </div>
@@ -679,8 +716,11 @@ function Results({
         </p>
       )}
       <div className={cn(ENTER, "flex flex-wrap justify-center gap-2 slide-in-from-bottom-2")} style={delay(880)}>
-        <Button size="xl" autoFocus onClick={onAgain} className="bg-amber-400 font-bold text-amber-950 hover:bg-amber-300">
+        <Button size="xl" autoFocus onClick={onAgain} aria-keyshortcuts="R" className="bg-amber-400 font-bold text-amber-950 hover:bg-amber-300">
           <RotateCcwIcon data-icon="inline-start" /> Jogar de novo
+          <KeyCap pressed={againKey} tone="neutral" className="ml-1">
+            R
+          </KeyCap>
         </Button>
         {tip && (
           <Button size="xl" variant="outline" onClick={tip.run}>

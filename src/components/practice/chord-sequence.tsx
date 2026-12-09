@@ -1,8 +1,8 @@
-import { PartyPopperIcon, RotateCcwIcon } from "lucide-react"
+import { PartyPopperIcon } from "lucide-react"
 import { useState } from "react"
 
+import { RestartButton } from "@/components/game/hotkeys"
 import { NoteChip } from "@/components/music/note-chip"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ChordTarget } from "./chord-target"
 import type { TargetItem } from "./chord-item"
@@ -23,9 +23,12 @@ export function ChordSequence({ items, onComplete, defaultHint, className, hideD
   const [hintDefault] = useState(defaultHint ?? false)
   const finished = index >= items.length
 
+  /** bumped on each restart, so the chord being asked starts over too (its last miss goes away) */
+  const [attempt, setAttempt] = useState(0)
   const restart = () => {
     setIndex(0)
     setErrors(0)
+    setAttempt((a) => a + 1)
   }
 
   return (
@@ -44,9 +47,7 @@ export function ChordSequence({ items, onComplete, defaultHint, className, hideD
           <span className={cn("tabular-nums", errors ? "text-rose-500" : "text-muted-foreground")}>
             {errors} erro{errors === 1 ? "" : "s"}
           </span>
-          <Button variant="ghost" size="sm" onClick={restart}>
-            <RotateCcwIcon data-icon="inline-start" /> Recomeçar
-          </Button>
+          <RestartButton variant="ghost" size="sm" disabled={index === 0 && errors === 0} onRestart={restart} />
         </span>
       </div>
       {finished ? (
@@ -56,14 +57,12 @@ export function ChordSequence({ items, onComplete, defaultHint, className, hideD
             <div className="text-lg font-semibold">
               Sequência completa{errors === 0 ? " sem erros!" : ` com ${errors} erro${errors > 1 ? "s" : ""}.`}
             </div>
-            <Button onClick={restart}>
-              <RotateCcwIcon data-icon="inline-start" /> Fazer de novo
-            </Button>
+            <RestartButton label="Fazer de novo" variant="default" size="lg" onRestart={restart} />
           </div>
         )
       ) : (
         <ChordTarget
-          key={index}
+          key={`${attempt}-${index}`}
           {...items[index]}
           defaultHint={hintDefault}
           onMiss={() => setErrors((e) => e + 1)}

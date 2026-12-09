@@ -1,7 +1,8 @@
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, RotateCcwIcon, Volume2Icon } from "lucide-react"
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react"
 
 import { Deck } from "@/components/deck/deck"
+import { HotkeyButton } from "@/components/game/hotkeys"
 import { SlideLead, SlideTitle } from "@/components/deck/slide-text"
 import { HandGuide } from "@/components/music/hand-guide"
 import { NoteChip } from "@/components/music/note-chip"
@@ -232,9 +233,9 @@ function SoundSlide({ study, onRoot, onType }: { study: Study; onRoot: (pc: numb
           />
         ))}
       </div>
-      <Button variant="outline" size="xl" onClick={play}>
+      <HotkeyButton hotkey="listen" variant="outline" size="xl" onPress={play}>
         <Volume2Icon data-icon="inline-start" /> Ouvir
-      </Button>
+      </HotkeyButton>
     </>
   )
 }
@@ -751,21 +752,6 @@ export function ScalesPage() {
   const exercises = steps.filter((s) => !READ_ONLY.has(s.id))
   const missing = steps.flatMap((s, k) => (!READ_ONLY.has(s.id) && !done?.[s.id] ? [{ step: s, index: k }] : []))
 
-  // Enter moves on, so the hands can stay on the keyboard
-  const goRef = useRef(go)
-  useEffect(() => {
-    goRef.current = go
-  })
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || (e.target instanceof HTMLElement && e.target.closest("button, a, input, textarea, select")))
-        return
-      goRef.current(i + 1)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [i])
-
   const pickScale = (root: number, id: string) => prefs.set({ scaleRoot: root, scaleId: id })
   const h = handOf(step.id)
   const next = steps[i + 1]
@@ -875,10 +861,11 @@ export function ScalesPage() {
           <ArrowLeftIcon data-icon="inline-start" /> Voltar
         </Button>
         {next && (
-          <Button size="xl" onClick={() => go(i + 1)} className="min-w-0">
+          // Enter moves on too, so the hands can stay on the keyboard
+          <HotkeyButton hotkey="next" size="xl" onPress={() => go(i + 1)} className="min-w-0">
             <span className="truncate">{i === 0 ? "Começar a estudar" : `Próximo: ${next.label}`}</span>
             <ArrowRightIcon data-icon="inline-end" />
-          </Button>
+          </HotkeyButton>
         )}
       </footer>
     </div>
