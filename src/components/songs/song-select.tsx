@@ -24,13 +24,14 @@ import { MidiFilePicker, PartRoles, type Draft } from "@/components/songs/midi-i
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Switch } from "@/components/ui/switch"
+import { useLibrary } from "@/content/library"
 import { SONGS } from "@/content/pieces"
 import { LESSON_BY_ID } from "@/content/lessons"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { usePiecePlayer } from "@/hooks/use-piece-player"
 import { useSongPractice } from "@/hooks/use-song-practice"
 import { cn } from "@/lib/utils"
-import { starRating } from "@/lib/game/difficulty"
+import { songStars, starRating } from "@/lib/game/difficulty"
 import { pieceFromMidi } from "@/lib/midi/smf"
 import { pieceLength, type Piece } from "@/lib/music/melody"
 import { useHideDock, useKeyboardDisplay } from "@/store/keyboard-view"
@@ -47,8 +48,12 @@ interface SongEntry {
   /** built-in songs: how hard, and where they're taught */
   level?: 1 | 2 | 3
   lesson?: string
+  /** songs from the midi/ folder: the folder they're in ("Zelda: Ocarina of Time") */
+  collection?: string
   /** imported songs: the file they came from */
   fileName?: string
+  /** the rating on its card */
+  stars: number
 }
 
 const duration = (p: Piece, speed: number) => {
@@ -69,6 +74,7 @@ const WIDGETS = "input, textarea, select, [role=slider], [role=group], [role=rad
 export function SongSelect() {
   const saved = useSongs((s) => s.songs)
   const lastSong = useSongs((s) => s.lastSong)
+  const library = useLibrary()
   const [params, setParams] = useSearchParams()
   const wide = useMediaQuery("(min-width: 768px)")
   const navigate = useNavigate()
@@ -78,16 +84,20 @@ export function SongSelect() {
 
   const entries = useMemo<SongEntry[]>(
     () => [
-      ...SONGS.map(({ piece, level, lesson }) => ({ id: piece.id, piece, level, lesson })),
-      ...saved.map(({ piece, fileName }) => ({ id: piece.id, piece, fileName })),
+      ...SONGS.map(({ piece, level, lesson }) => ({ id: piece.id, piece, level, lesson, stars: songStars(piece) })),
+      ...(library ?? []).map(({ piece, collection, stars }) => ({ id: piece.id, piece, collection, stars })),
+      ...saved.map(({ piece, fileName }) => ({ id: piece.id, piece, fileName, stars: songStars(piece) })),
     ],
-    [saved]
+    [saved, library]
   )
   const ids = [...entries.map((e) => e.id), IMPORT]
   const asked = params.get("m")
   const fallback = lastSong && ids.includes(lastSong) ? lastSong : entries[0]?.id
+  // a song from the midi/ folder isn't known until the folder loads: wait for it rather than jump to another
+  const want = asked ?? lastSong
+  const waiting = !library && want != null && !ids.includes(want)
   // on a phone the list comes first; on a wide screen something is always picked
-  const current = asked && ids.includes(asked) ? asked : wide ? fallback : null
+  const current = waiting ? null : asked && ids.includes(asked) ? asked : wide ? fallback : null
   const entry = entries.find((e) => e.id === current)
 
   const select = (id: string | null) => setParams(id ? { m: id } : {}, { replace: wide })
@@ -200,8 +210,17 @@ function SongList({
 }) {
   const scores = useSongs((s) => s.scores)
   const list = useRef<HTMLDivElement>(null)
-  const builtIn = entries.filter((e) => e.level)
-  const mine = entries.filter((e) => !e.level)
+  // the same order as `entries`, so ↑ ↓ walk the list as it's drawn
+  const sections: { title: string; entries: SongEntry[] }[] = [{ title: "Para começar", entries: entries.filter((e) => e.level) }]
+  for (const e of entries) {
+    if (!e.collection) continue
+    const last = sections.at(-1)!
+    if (last.title === e.collection) last.entries.push(e)
+    else sections.push({ title: e.collection, entries: [e] })
+  }
+  const mine = entries.filter((e) => e.fileName)
+  // cards come in one after the other, from the right; the ones far below the fold don't wait their turn
+  const stagger = (i: number) => delay(60 + Math.min(i, 16) * 35)
 
   // keep the picked song in view when the arrows move the selection (and the focus with it, if it was in the list)
   useEffect(() => {
@@ -211,13 +230,11 @@ function SongList({
     if (list.current?.contains(document.activeElement)) el.focus({ preventScroll: true })
   }, [current])
 
-  // cards come in one after the other, from the right
   const card = (e: SongEntry, i: number) => {
     const best = songBest(scores, e.id)
     const selected = e.id === current
-    const hands = e.piece.notes.some((n) => n.hand === "left") && e.piece.notes.some((n) => n.hand === "right") ? "both" : e.piece.notes[0]?.hand ?? "right"
     return (
-      <li key={e.id} className={cn(ENTER, "slide-in-from-right-8")} style={delay(60 + i * 35)}>
+      <li key={e.id} className={cn(ENTER, "slide-in-from-right-8")} style={stagger(i)}>
         <button
           type="button"
           aria-current={selected}
@@ -254,7 +271,7 @@ function SongList({
             <span className="truncate text-xs text-zinc-400">{e.fileName ?? e.piece.credit ?? ""}</span>
           </span>
           <span className="flex shrink-0 flex-col items-end gap-1">
-            <StarChip stars={starRating(e.piece.notes, hands, e.piece.bpm)} />
+            <StarChip stars={e.stars} />
             {best.grade && <GradeLetter grade={best.grade} className="text-lg leading-none" />}
           </span>
           <ChevronRightIcon className="size-4 shrink-0 text-zinc-500 md:hidden" aria-hidden />
@@ -266,20 +283,35 @@ function SongList({
   return (
     <div ref={list} data-song-list className="h-full overflow-y-auto px-3 py-4 md:py-6 md:pr-5 md:pl-6">
       <h1 className={cn(ENTER, "px-1 pb-4 text-3xl font-bold tracking-tight slide-in-from-right-4")}>Músicas</h1>
-      <p className={cn(ENTER, "px-1 pb-2 text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase")} style={delay(40)}>
-        Para começar
-      </p>
-      <ol className="flex flex-col gap-2">{builtIn.map((e, i) => card(e, i))}</ol>
+      {sections.map(({ title, entries: list }, s) => {
+        const before = sections.slice(0, s).reduce((n, x) => n + x.entries.length + 1, 0)
+        return (
+          <section key={title} aria-label={title}>
+            <h2
+              className={cn(
+                ENTER,
+                "flex items-baseline justify-between px-1 pb-2 text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase",
+                s > 0 && "pt-6"
+              )}
+              style={stagger(before)}
+            >
+              {title}
+              {s > 0 && <span className="tracking-normal text-zinc-500 tabular-nums">{list.length}</span>}
+            </h2>
+            <ol className="flex flex-col gap-2">{list.map((e, i) => card(e, before + 1 + i))}</ol>
+          </section>
+        )
+      })}
 
-      <p
+      <h2
         className={cn(ENTER, "px-1 pt-6 pb-2 text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase")}
-        style={delay(60 + builtIn.length * 35)}
+        style={stagger(entries.length - mine.length + sections.length)}
       >
         Suas músicas
-      </p>
+      </h2>
       <ol className="flex flex-col gap-2">
-        {mine.map((e, i) => card(e, builtIn.length + 1 + i))}
-        <li className={cn(ENTER, "slide-in-from-right-8")} style={delay(60 + (builtIn.length + mine.length + 1) * 35)}>
+        {mine.map((e, i) => card(e, entries.length - mine.length + sections.length + 1 + i))}
+        <li className={cn(ENTER, "slide-in-from-right-8")} style={stagger(entries.length + sections.length + 1)}>
           <button
             type="button"
             aria-current={current === IMPORT}
@@ -349,7 +381,7 @@ function SongSetup({
         <div className="absolute inset-0 bg-linear-to-r from-zinc-950 via-zinc-950/80 to-zinc-950/20" />
         <div className="relative flex flex-col gap-2 p-5 md:p-6">
           <p className={cn(ENTER, "text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase")} style={delay(60)}>
-            {entry.level ? `Para começar · ${LEVEL[entry.level]}` : "Sua música"}
+            {entry.level ? `Para começar · ${LEVEL[entry.level]}` : (entry.collection ?? "Sua música")}
           </p>
           <h2
             className={cn(ENTER, "text-3xl leading-tight font-bold tracking-tight text-balance slide-in-from-left-4 md:text-4xl")}
@@ -614,8 +646,8 @@ function ImportSetup({ onBack, onSaved }: { onBack: () => void; onSaved: (id: st
           <div className="flex flex-col gap-3">
             <p className="text-lg font-medium">Qual mão toca cada parte?</p>
             <p className="text-sm text-zinc-400">
-              Já deixei um palpite. “Dividir” manda as notas do Dó central para cima para a direita e as de baixo para a
-              esquerda.
+              Já deixei um palpite. “Dividir” reparte as notas entre as duas mãos, seguindo a região do teclado onde cada
+              mão está tocando.
             </p>
             <PartRoles draft={draft} onChange={setDraft} />
           </div>

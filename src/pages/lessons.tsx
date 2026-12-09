@@ -24,11 +24,12 @@ import { Disclosure } from "@/components/music/disclosure"
 import { MidiFilePicker, PartRoles, rolesSummary, type Draft } from "@/components/songs/midi-import"
 import { Button } from "@/components/ui/button"
 import { LESSON_BY_ID, LESSONS, PARTS, type Lesson, type Part, type Show, type Step, type Task } from "@/content/lessons"
+import { songTitled, useLibrary } from "@/content/library"
 import { SLOTS, type SongSlot } from "@/content/pieces"
 import { usePiecePlayer } from "@/hooks/use-piece-player"
 import { cn } from "@/lib/utils"
 import { synth } from "@/lib/audio/synth"
-import { pieceFromMidi } from "@/lib/midi/smf"
+import { guessRoles, pieceFromMidi } from "@/lib/midi/smf"
 import { alignToMotif, fitToRange, hasHand, sliceBars, type Hands, type Piece } from "@/lib/music/melody"
 import {
   bassToneForInversion,
@@ -290,6 +291,7 @@ function SongImport({ slot, onReady }: { slot: SongSlot; onReady?: () => void })
   const keyboardSize = useSettings((s) => s.keyboardSize)
   const [draft, setDraft] = useState<Draft | null>(null)
   const player = usePiecePlayer()
+  const library = useLibrary()
 
   const built = useMemo(() => {
     if (!draft) return null
@@ -384,7 +386,24 @@ function SongImport({ slot, onReady }: { slot: SongSlot; onReady?: () => void })
     )
   }
 
-  return <MidiFilePicker onLoad={setDraft}>Escolher o arquivo MIDI</MidiFilePicker>
+  // the song may already be in the midi/ folder (see content/library.ts)
+  const local = songTitled(library, slot.title)
+  if (!local) return <MidiFilePicker onLoad={setDraft}>Escolher o arquivo MIDI</MidiFilePicker>
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      <Button
+        size="xl"
+        onClick={() =>
+          setDraft({ fileName: local.fileName, title: slot.title, data: local.data, roles: guessRoles(local.data), simplify: true })
+        }
+      >
+        Usar {slot.title} da pasta midi <ArrowRightIcon data-icon="inline-end" />
+      </Button>
+      <MidiFilePicker variant="outline" onLoad={setDraft}>
+        Escolher outro arquivo
+      </MidiFilePicker>
+    </div>
+  )
 }
 
 function ImportStep({ step, slot, onSolved }: { step: Step; slot: SongSlot; onSolved: () => void }) {
