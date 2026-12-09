@@ -2,8 +2,8 @@ import { piece, type Piece } from "@/lib/music/melody"
 
 /**
  * Melodies used by the lessons and the "Músicas" page.
- * Only public-domain tunes and pieces written for this app: game soundtracks are
- * copyrighted, so those come in through MIDI import instead.
+ * Only public-domain tunes and pieces written for this app: game songs come from
+ * MIDI files instead (the midi/ folder, see library.ts, or an import).
  *
  * Notation (see parseLine): E4/3:2 = E4, finger 3, two beats · C3+E3+G3/531 = chord · r = rest.
  */

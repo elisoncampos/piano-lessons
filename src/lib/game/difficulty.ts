@@ -1,4 +1,4 @@
-import { melodySteps, type Hands, type MelodyNote } from "@/lib/music/melody"
+import { hasHand, melodySteps, type Hands, type MelodyNote, type Piece } from "@/lib/music/melody"
 
 /**
  * Estimated difficulty in stars, like a rhythm game's rating: how many key
@@ -38,6 +38,13 @@ export function starRating(notes: MelodyNote[], hands: Hands, bpm: number): numb
 
   const stars = density * 0.75 + (chord - 1) * 1.1 + leap * 0.07
   return Math.max(0.5, Math.round(stars * 10) / 10)
+}
+
+/** The rating on a song's card: both hands when it has both, else the hand it has. */
+export function songStars(piece: Piece): number {
+  const right = hasHand(piece.notes, "right")
+  const left = hasHand(piece.notes, "left")
+  return starRating(piece.notes, right && left ? "both" : left ? "left" : "right", piece.bpm)
 }
 
 /** Rhythm-game colors for a star rating: blue, green, yellow, orange, red, purple. */

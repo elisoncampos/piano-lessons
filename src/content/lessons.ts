@@ -463,11 +463,11 @@ export const LESSONS: Lesson[] = [
     steps: [
       say(
         "Agora, a música de verdade.",
-        "Saria's Song tem direitos autorais, então não vem pronta no app. Você traz o arquivo e o app monta a aula."
+        "O app pega um arquivo MIDI de Saria's Song, acha o começo dela e monta a aula em pedaços."
       ),
       {
-        title: "Ache um arquivo MIDI de Saria's Song.",
-        text: "Procure por “saria's song piano midi”. Versões para piano solo funcionam melhor.",
+        title: "Escolha o arquivo de Saria's Song.",
+        text: "O app já tem um arranjo para piano. Se preferir outro, procure por “saria's song piano midi”.",
         importSong: "saria",
       },
       songListen("Ouça o primeiro pedaço.", "saria", [0, 4], "São 4 compassos. Repare no Fá, Lá, Si que você já conhece."),

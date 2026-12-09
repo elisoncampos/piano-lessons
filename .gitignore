@@ -38,10 +38,12 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # ── Arquivos MIDI ────────────────────────────────────────────
-# músicas de jogos são de quem as compôs: cada um importa o seu
-# arquivo pelo app, eles não vão para o repositório
+# só entram os da pasta midi/, que são as músicas que vêm com o
+# app (src/content/library.ts); MIDIs soltos ficam de fora
 *.mid
 *.midi
+!/midi/**/*.mid
+!/midi/**/*.midi
 
 # ── Ferramentas locais ───────────────────────────────────────
 .claude/settings.local.json

@@ -5,6 +5,7 @@ import { GameStage } from "@/components/game/game-stage"
 import { viewTransitionTo } from "@/lib/motion"
 import { SongSelect } from "@/components/songs/song-select"
 import { Button } from "@/components/ui/button"
+import { useLibrary } from "@/content/library"
 import { SONGS } from "@/content/pieces"
 import { useSongPractice } from "@/hooks/use-song-practice"
 import { focusRangeFor, type Piece } from "@/lib/music/melody"
@@ -20,8 +21,12 @@ export function SongsPage() {
 export function SongPage() {
   const { id = "" } = useParams()
   const saved = useSongs((s) => s.songs.find((x) => x.piece.id === id))
-  const piece = SONGS.find((x) => x.piece.id === id)?.piece ?? saved?.piece
+  const library = useLibrary()
+  const piece =
+    SONGS.find((x) => x.piece.id === id)?.piece ?? library?.find((x) => x.piece.id === id)?.piece ?? saved?.piece
   if (!piece) {
+    // it may be a song from the midi/ folder, still on its way
+    if (!library) return null
     return (
       <div className="page-enter mx-auto flex max-w-xl flex-col items-start gap-4 px-6 py-16">
         <h1 className="text-3xl font-semibold">Não achei essa música.</h1>
