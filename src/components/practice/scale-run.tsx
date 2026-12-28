@@ -5,11 +5,14 @@ import { RestartButton } from "@/components/game/hotkeys"
 import { NoteChip } from "@/components/music/note-chip"
 import { useSequenceJudge } from "@/hooks/use-judges"
 import { cn } from "@/lib/utils"
-import { FINGER_NAMES, isCrossing, runFingering, scaleFingering, type Hand } from "@/lib/music/fingering"
+import { FINGER_NAMES, handStart, isCrossing, runFingering, type Hand } from "@/lib/music/fingering"
 import { formatNote, mod12 } from "@/lib/music/notes"
 import { scaleRun, type BuiltScale, type ScaleDirection } from "@/lib/music/scales"
+import { scaleTutor, suggestedFingers } from "@/lib/music/tutor"
 import { useKeyboardDisplay, type Marks } from "@/store/keyboard-view"
 import { keyboardRange, useSettings } from "@/store/settings"
+import { completed } from "@/store/journal"
+import { recordGuided } from "@/store/teacher"
 import { Evenness, type Gap } from "./evenness"
 
 interface ScaleRunProps {
@@ -62,17 +65,30 @@ export function ScaleRun({
   )
   const byPc = useMemo(() => new Map(scale.notes.map((n) => [n.pc, n])), [scale])
   const fingers = useMemo(
-    () => customFingers ?? runFingering(scaleFingering(scale.rootPc, scale.type.id, hand, octaves), direction),
+    () => customFingers ?? runFingering(suggestedFingers(scale, hand, octaves), direction)!,
     [customFingers, scale, hand, octaves, direction]
   )
-  const key = `${scale.rootPc}-${scale.type.id}-${direction}-${octaves}-${run.join(",")}-${resetKey}`
+  const key = `${hand}-${scale.rootPc}-${scale.type.id}-${direction}-${octaves}-${run.join(",")}-${resetKey}`
 
   const seq = useSequenceJudge({
     rootPc: scale.rootPc,
     run,
     enabled: true,
     resetKey: key,
-    onComplete,
+    onComplete: (errors, trace, firstMidi) => {
+      if (!customRun && octaves === 1) {
+        recordGuided({ kind: "scale", root: scale.rootPc, type: scale.type.id, hands: hand },
+          "Escalas · " + DIRECTION_TEXT[direction], trace, { descending: direction === "down", firstMidi })
+      } else {
+        completed({
+          kind: "scale",
+          title: "Escalas · " + DIRECTION_TEXT[direction],
+          assisted: true,
+          accuracy: Math.round((100 * run.length) / (run.length + errors)),
+        })
+      }
+      onComplete?.(errors)
+    },
   })
 
   const nameOf = (offset: number) => {
@@ -82,6 +98,8 @@ export function ScaleRun({
 
   const view = useMemo(() => {
     const marks: Marks = {}
+    const start = seq.anchor ?? suggest ?? handStart(scale.rootPc, hand)
+    const tutor = scaleTutor(hand, start, run, fingers, seq.index)
     const label = (m: number) => {
       const n = byPc.get(mod12(m))
       return n ? formatNote(n.spelled, notation) : undefined
@@ -92,7 +110,7 @@ export function ScaleRun({
         if (marks[m]) return
         marks[m] = { tone: i === 0 ? "next" : "scale", label: label(m), finger: fingers?.[i] }
       })
-      return { marks, judgePcs: [scale.rootPc], heldLabels: undefined }
+      return { marks, tutor, judgePcs: [mod12(scale.rootPc + run[0])], heldLabels: undefined }
     }
     if (seq.anchor == null) {
       const inRun = new Set(run.map((off) => mod12(scale.rootPc + off)))
@@ -102,7 +120,7 @@ export function ScaleRun({
         const first = n.pc === mod12(scale.rootPc + run[0])
         marks[m] = { tone: first ? "next" : "scale", label: label(m), finger: first ? fingers?.[0] : undefined }
       }
-      return { marks, judgePcs: [scale.rootPc], heldLabels: undefined }
+      return { marks, tutor, judgePcs: [mod12(scale.rootPc + run[0])], heldLabels: undefined }
     }
     // a note can appear twice (up and down): next > played > still to play
     const rank = { scale: 0, done: 1, next: 2 } as const
@@ -116,10 +134,11 @@ export function ScaleRun({
     const prev = seq.index > 0 ? seq.anchor + run[seq.index - 1] : null
     return {
       marks,
+      tutor,
       judgePcs: [],
       judgeMidis: [prev, seq.expectedMidi].filter((x): x is number => x != null),
     }
-  }, [seq.anchor, seq.index, seq.done, seq.expectedMidi, run, byPc, notation, range, scale.rootPc, fingers, suggest])
+  }, [seq.anchor, seq.index, seq.done, seq.expectedMidi, run, byPc, notation, range, scale.rootPc, fingers, suggest, hand])
   const fingerText = (i: number) =>
     fingers?.[i] != null ? ` com o ${FINGER_NAMES[fingers[i]]} (${fingers[i]})` : ""
   useKeyboardDisplay(view)

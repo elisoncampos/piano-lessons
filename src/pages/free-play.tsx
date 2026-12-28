@@ -1,3 +1,4 @@
+import {Coach} from "@/components/teacher/coaching"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { HandGuide } from "@/components/music/hand-guide"
@@ -96,6 +97,7 @@ export function FreePlayPage() {
 
   return (
     <div className="page-enter mx-auto flex min-h-full max-w-3xl flex-col px-6 py-10">
+      <Coach goal={primary?{kind:"chord",root:primary.chord.rootPc,type:primary.chord.type.id,hands:"right",inversion:0}:undefined} tip={primary?"Reconheci o acorde. Vamos praticá-lo na posição fundamental?":shown.kind==="note"?"Acrescente outra nota e vamos descobrir o intervalo.":"Experimente tocar três teclas brancas, saltando uma entre elas."}/>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
         {shown.kind !== "empty" && (
           <span key={live ? "live" : "last"} className="animate-in text-lg text-muted-foreground duration-300 fade-in">

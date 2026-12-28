@@ -1,0 +1,196 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs"
+import { SkinnedMesh, Vector3 } from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { describe, expect, it } from "vitest"
+
+import { chordTutor, scaleTutor, type TutorNote } from "@/lib/music/tutor"
+import { createHand } from "./hand"
+import { applyTouches, FingerMotion } from "./motion"
+import { handPose } from "./pose"
+
+const layout = {
+  keyW: 32,
+  height: 140,
+  centers: new Map([
+    [60, 0.5],
+    [61, 0.9],
+    [62, 1.5],
+    [63, 2.1],
+    [64, 2.5],
+    [65, 3.5],
+    [67, 4.5],
+    [68, 5],
+    [69, 5.5],
+    [70, 6.13],
+    [71, 6.5],
+    [72, 7.5],
+    [74, 8.5],
+  ]),
+}
+
+async function loadRig() {
+  const bytes = readFileSync("public/models/hand/right.glb")
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "")
+  const model = createHand(scene)
+  const skin = model.mesh.getObjectByProperty("isSkinnedMesh", true) as SkinnedMesh
+  return { model, bones: skin.skeleton.bones }
+}
+
+describe("3D hand placement", () => {
+  it("folds the thumb under a planted finger without shrinking the hand", async () => {
+    const { model, bones } = await loadRig()
+    const run = [0, 2, 4, 5, 7, 9, 11, 12]
+    const fingers = [1, 2, 3, 1, 2, 3, 4, 5]
+    const world = (id: number) => bones[id].getWorldPosition(new Vector3())
+    for (const hand of ["right", "left"] as const) {
+      const steps = hand === "right" ? run : run.toReversed()
+      const sign = hand === "right" ? 1 : -1
+      const guide = (index: number) => scaleTutor(hand, 60, steps, fingers, index)
+      const rest = handPose(hand, guide(0), [], layout)!
+      model.update(rest, layout.keyW, layout.height)
+      const size = model.mesh.scale.clone()
+      const wrist = world(0)
+      const base = world(4)
+      const prepare = handPose(hand, guide(2), [], layout)!
+      model.update(prepare, layout.keyW, layout.height)
+      const halfway = world(4)
+      expect((halfway.x - base.x) * sign).toBeGreaterThan(layout.keyW * 0.6)
+      const note = guide(2)[0]
+      const held = [note.midi]
+      const pass = handPose(hand, [note], held, layout, { notes: guide(3), held })!
+      model.update(pass, layout.keyW, layout.height)
+      expect(model.mesh.scale).toEqual(size)
+      expect((world(4).x - halfway.x) * sign).toBeGreaterThan(layout.keyW)
+      expect((world(0).x - wrist.x) * sign).toBeGreaterThan(layout.keyW)
+      expect(world(14).x).toBeCloseTo(layout.centers.get(note.midi)! * layout.keyW, 1)
+      expect(bones[4].position.z).toBeLessThan(bones[12].position.z)
+    }
+    model.dispose()
+  })
+
+  it("pivots over the thumb on the way back, keeping it on its key", async () => {
+    const { model, bones } = await loadRig()
+    for (const hand of ["right", "left"] as const) {
+      const thumb = { hand, finger: 1, midi: 65 }
+      const next = { hand, finger: 3, midi: hand === "right" ? 64 : 67 }
+      const pose = handPose(hand, [thumb], [65], layout, { notes: [next], held: [65] })!
+      model.update(pose, layout.keyW, layout.height)
+      const x = bones[4].getWorldPosition(new Vector3()).x
+      expect(x).toBeCloseTo(3.5 * layout.keyW, 1)
+      const middle = bones[14].getWorldPosition(new Vector3()).x
+      expect(middle).toBeCloseTo(layout.centers.get(next.midi)! * layout.keyW, 1)
+      expect(pose.tips[2].lift).toBeGreaterThan(pose.tips[0].lift)
+    }
+    model.dispose()
+  })
+
+  it("rolls toward the loaded side and bends the wrist relative to the forearm", async () => {
+    const { model, bones } = await loadRig()
+    const notes = chordTutor([60, 64, 67])
+    const press = (note: TutorNote) => {
+      const motion = new FingerMotion()
+      motion.update({ ...layout, notes, held: [note.midi] }, 0)
+      const rest = handPose("right", notes, [], layout)!
+      model.update(applyTouches(rest, rest, motion.sample(150).touches, layout.keyW), layout.keyW, layout.height)
+      expect(bones[note.finger * 5 - 1].getWorldPosition(new Vector3()).x).toBeCloseTo(
+        layout.centers.get(note.midi)! * layout.keyW,
+        1
+      )
+      return {
+        tilt: bones[21].position.z - bones[6].position.z,
+        bend: bones[0].quaternion.clone().invert().multiply(bones[11].quaternion),
+      }
+    }
+    const thumb = press(notes[0])
+    const pinky = press(notes[2])
+    expect(thumb.tilt).toBeGreaterThan(pinky.tilt)
+    expect(thumb.bend.angleTo(pinky.bend)).toBeGreaterThan(0.05)
+    model.dispose()
+  })
+
+  it("hits exact white and offset black key centers and depresses the correct finger", () => {
+    const notes = chordTutor([60, 63, 67], "left")
+    const pose = handPose("left", notes, [63], layout)!
+    expect(pose.tips).toHaveLength(5)
+    expect(pose.tips[4].x).toBe(16)
+    expect(pose.tips[2].x).toBeCloseTo(67.2)
+    expect(pose.tips[2].y).toBeLessThan(layout.height * 0.62)
+    expect(pose.tips[2].lift).toBe(0)
+    expect(pose.tips[0].lift).toBeGreaterThan(0)
+    expect(handPose("right", notes, [], layout)).toBeNull()
+    expect(handPose("left", notes, [], { ...layout, centers: new Map() })).toBeNull()
+  })
+
+  it("places both versions of D-flat major over the same three keys, including both black keys", async () => {
+    const { model, bones } = await loadRig()
+    for (const hand of ["left", "right"] as const) {
+      const notes = chordTutor([61, 65, 68], hand)
+      for (const [keyW, height] of [
+        [17, 78],
+        [38, 140],
+      ]) {
+        const pose = handPose(hand, notes, [], { ...layout, keyW, height })!
+        model.update(pose, keyW, height)
+        model.mesh.updateMatrixWorld(true)
+        for (const { midi, finger } of notes) {
+          const tip = bones[finger * 5 - 1].getWorldPosition(new Vector3())
+          expect(tip.x).toBeCloseTo(layout.centers.get(midi)! * keyW, 1)
+          expect(-tip.y).toBeLessThanOrEqual(height * (midi === 65 ? 1 : 0.62))
+          expect(-tip.y).toBeGreaterThan(height * (midi === 65 ? 0.62 : 0.4))
+        }
+      }
+    }
+    model.dispose()
+  })
+
+  it("arches the knuckles above the wrist and bends the fingertips down to play", async () => {
+    const { model, bones } = await loadRig()
+    for (const keys of [
+      [60, 64, 67],
+      [61, 65, 68],
+      [63, 67, 70, 72],
+    ]) {
+      for (const hand of ["left", "right"] as const) {
+        const notes = chordTutor(keys, hand)
+        const phone = { ...layout, keyW: 17, height: 78 }
+        const pose = handPose(hand, notes, keys, phone)!
+        model.update(pose, phone.keyW, phone.height)
+        // Joint positions are in the key plane before the camera rotation.
+        const joint = (i: number) => bones[i].position
+        expect(joint(0).z).toBeGreaterThan(0)
+        expect(joint(11).z).toBeGreaterThan(joint(0).z)
+        for (const { finger } of notes) {
+          if (finger === 1) continue
+          const tip = finger * 5 - 1
+          const first = joint(tip - 2)
+            .clone()
+            .sub(joint(tip - 3))
+          const second = joint(tip - 1)
+            .clone()
+            .sub(joint(tip - 2))
+          expect(first.angleTo(second)).toBeGreaterThan(0.3)
+          expect(joint(tip - 1).z).toBeGreaterThan(joint(tip).z)
+        }
+      }
+    }
+    model.dispose()
+  })
+
+  it("keeps both skin meshes finite and mirrored for a split chord", async () => {
+    const notes = chordTutor([60, 64, 67, 74])
+    const { model, bones } = await loadRig()
+    for (const hand of ["left", "right"] as const) {
+      const pose = handPose(hand, notes, [], layout)!
+      model.update(pose, layout.keyW, layout.height)
+      model.mesh.updateMatrixWorld(true)
+      expect(Math.sign(model.mesh.scale.x)).toBe(hand === "left" ? -1 : 1)
+      for (const bone of bones) {
+        expect(bone.matrixWorld.elements.every(Number.isFinite)).toBe(true)
+      }
+      const tip = bones[hand === "left" ? 24 : 4].getWorldPosition(new Vector3())
+      expect(tip.x).toBeCloseTo(pose.tips[hand === "left" ? 4 : 0].x, 1)
+    }
+    model.dispose()
+  })
+})

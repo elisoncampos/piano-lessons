@@ -286,3 +286,33 @@ html[data-vt="theme"]::view-transition-new(root) { animation: 680ms cubic-bezier
     transition-duration: 1ms !important;
   }
 }
+
+/* With the tutor active the same gesture moves the fingertip and the key.
+   Keep the back edge against the note highway and lower the playing edge. */
+.piano-bed:has([data-tutor="ready"]) [data-midi] {
+  translate: none;
+}
+.piano-bed:has([data-tutor="ready"]) [data-midi]:not([data-black]) {
+  bottom: calc(0px - var(--key-depth, 0px));
+}
+
+/* Keep note names above the 3D fingertips and their numbered badges. */
+.piano-bed:has([data-tutor="ready"]) [data-midi] > span {
+  position: absolute;
+  z-index: 1;
+  top: calc(62% + 2px);
+  flex-direction: row;
+  gap: 2px;
+}
+.piano-bed:has([data-tutor="ready"]) [data-black] > span {
+  top: 30%;
+}
+.piano-bed:has([data-tutor="ready"]) [data-guided] .key-finger {
+  display: none;
+}
+.piano-bed[data-narrow]:has([data-tutor="ready"]) [data-midi] > span {
+  flex-direction: column-reverse;
+}
+.piano-bed:has([data-tutor="ready"]) [data-midi]:not([data-black]) > span {
+  z-index: 25;
+}

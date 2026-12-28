@@ -1,5 +1,7 @@
 import type { Hands, MelodyNote } from "@/lib/music/melody"
+import { melodyTutor, sustainedFingers, thumbPass, type TutorNote } from "@/lib/music/tutor"
 import { mod12 } from "@/lib/music/notes"
+import { observe, type Observation } from "@/lib/teacher/assessment"
 
 /**
  * The falling-notes game: a clock that runs the song, plays what the learner
@@ -59,6 +61,7 @@ export interface Fx {
 
 export type LitTone = "next" | "target" | "done" | "scale"
 export interface Lit {
+  noteId: number
   /** as played (octave offset applied) */
   midi: number
   tone: LitTone
@@ -152,6 +155,8 @@ export class SongGame {
   readonly mine: GameNote[]
   /** wait mode: the learner's notes grouped by onset */
   readonly steps: GameNote[][]
+  /** Timing and corrections by onset, for the teacher after a full run. */
+  readonly observations: Observation[] = []
   /** what the app plays */
   private readonly auto: GameNote[]
   readonly first: number
@@ -313,6 +318,8 @@ export class SongGame {
 
   pause() {
     if (this.status !== "playing") return
+    const last = this.observations.at(-1)
+    if (last) last.interrupted = true
     this.status = "paused"
     this.audio.stopScheduled()
     this.emit()
@@ -335,6 +342,7 @@ export class SongGame {
     this.missIdx = 0
     this.full = true
     this.stepIndex = 0
+    this.observations.length = 0
     this.got.clear()
     this.offset = null
     this.score = this.combo = this.maxCombo = this.errors = 0
@@ -521,12 +529,15 @@ export class SongGame {
   private pressWait(midi: number, t: number) {
     const step = this.steps[this.stepIndex]
     if (!step) return
-    const hit = step.find((n) => !this.got.has(n.id) && this.matches(n, midi))
+    // A two-hand octave can start with either hand. Prefer the nearest matching key.
+    const hit = step.filter((n) => !this.got.has(n.id) && this.matches(n, midi))
+      .sort((a, b) => Math.abs(a.midi - midi) - Math.abs(b.midi - midi))[0]
     if (!hit) {
       // pressing again what you just played (or a key you already hold in this chord) isn't a mistake
       const prev = this.steps[this.stepIndex - 1] ?? []
       if ([...step, ...prev].some((n) => this.offset != null && n.midi + this.offset === midi)) return
       this.errors++
+      observe(this.observations, this.stepIndex, t, midi)
       this.combo = 0
       this.wrongMidi = midi
       this.pushFx(midi, "wrong", t)
@@ -534,6 +545,7 @@ export class SongGame {
     }
     if (this.offset == null) this.offset = midi - hit.midi
     this.got.add(hit.id)
+    observe(this.observations, hit.step, t)
     hit.result = "perfect"
     this.combo++
     this.maxCombo = Math.max(this.maxCombo, this.combo)
@@ -558,13 +570,16 @@ export class SongGame {
       const n = this.mine[i]
       if (n.at - p > win) break
       if (n.result || p - n.at > win) continue
-      if (this.matches(n, midi)) {
+      if (hit && n.step !== hit.step) break
+      if (this.matches(n, midi) && (!hit || Math.abs(n.midi - midi) < Math.abs(hit.midi - midi))) {
         hit = n
-        break
+        if (this.offset != null || n.midi === midi) break
       }
     }
     if (!hit) {
       this.counts.wrong++
+      const pending = this.mine[this.missIdx]
+      if (pending) observe(this.observations, pending.step, t, midi)
       this.combo = 0
       this.pushFx(midi, "wrong", t)
       return
@@ -573,6 +588,7 @@ export class SongGame {
     const delta = ((p - hit.at) / this.bps) * 1000
     const j = Math.abs(delta) <= PERFECT_MS ? "perfect" : "good"
     hit.result = j
+    observe(this.observations, hit.step, t)
     hit.delta = delta
     this.counts[j]++
     this.combo++
@@ -592,6 +608,8 @@ export class SongGame {
       }
       if (p - n.at <= late) break
       n.result = "miss"
+      const missed = this.observations[n.step] ??= { misses: 0 }
+      missed.misses++
       this.counts.miss++
       this.combo = 0
       this.pushFx(n.midi + this.shift, "miss", now)
@@ -604,7 +622,7 @@ export class SongGame {
   private updateLit() {
     const lit: Lit[] = []
     const shift = this.shift
-    const add = (n: GameNote, tone: LitTone) => lit.push({ midi: n.midi + shift, tone, finger: n.mine ? n.finger : undefined, mine: n.mine })
+    const add = (n: GameNote, tone: LitTone) => lit.push({ noteId: n.id, midi: n.midi + shift, tone, finger: n.mine ? n.finger : undefined, mine: n.mine })
 
     if (this.status !== "done") {
       if (this.mode === "wait") {
@@ -635,10 +653,43 @@ export class SongGame {
       if (!cur || rank[l.tone] > rank[cur.tone]) byKey.set(l.midi, l)
     }
     const out = [...byKey.values()].sort((a, b) => a.midi - b.midi)
-    const key = out.map((l) => `${l.midi}${l.tone[0]}${l.finger ?? ""}`).join(",")
+    const key = out.map((l) => `${l.noteId}:${l.midi}${l.tone[0]}`).join(",")
     if (key === this.litKey) return
     this.litKey = key
     this.lit = out
+  }
+
+  /** A preview isn't a chord. In rhythm mode aim at the earliest pending onset per hand. */
+  tutorNotes(): TutorNote[] {
+    const targets: TutorNote[] = []
+    for (const hand of ["left", "right"] as const) {
+      const mine = this.lit.filter((l) => l.mine && l.tone !== "scale" && this.notes[l.noteId].hand === hand)
+      const pending = mine.filter((l) => l.tone === "next")
+      const step = Math.min(...pending.map((l) => this.notes[l.noteId].step))
+      for (const l of mine) {
+        if (!l.finger || (l.tone === "next" && this.notes[l.noteId].step !== step)) continue
+        const state = l.tone === "target" ? "down" : l.tone === "done" ? "rest" : undefined
+        const note = this.notes[l.noteId]
+        const target: TutorNote = { hand, midi: l.midi, finger: l.finger, state }
+        if (state === "down") target.onset = note.at
+        const next = this.steps[note.step + 1]?.filter((n) => n.hand === hand)
+        if (next?.length === 1 && next[0].at <= note.at + note.dur + EPS) {
+          const pass = thumbPass(target, next[0].midi + this.shift, next[0].finger)
+          if (pass) target.passTo = pass
+        }
+        targets.push(target)
+      }
+    }
+    const step = this.steps[this.stepIndex]
+    if (step && !targets.length && (this.status === "idle" || this.pos < this.first)) {
+      return melodyTutor(step, this.shift).map((n) => ({ ...n, state: "rest" }))
+    }
+    if (this.mode === "wait" && step && targets.length && this.status !== "done") {
+      const at = step[0].at
+      const previous = this.mine.slice(lowerBound(this.mine, at - this.maxDur), lowerBound(this.mine, at))
+      targets.push(...sustainedFingers(previous, targets, at, this.shift))
+    }
+    return targets
   }
 
   /** Index of the first note that starts at or after `at`. */

@@ -1,3 +1,4 @@
+import {Coach} from "@/components/teacher/coaching"
 import { SkipForwardIcon, SlidersHorizontalIcon } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
@@ -24,6 +25,7 @@ import {
   type ScaleDirection,
 } from "@/lib/music"
 import { useFocusKeyboard } from "@/store/keyboard-view"
+import { completed } from "@/store/journal"
 import { useProgress } from "@/store/progress"
 import { useSettings } from "@/store/settings"
 
@@ -34,22 +36,31 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
 
 interface Stats {
   correct: number
+  assisted: number
   misses: number
   streak: number
   times: number[]
 }
-const emptyStats = (): Stats => ({ correct: 0, misses: 0, streak: 0, times: [] })
+const emptyStats = (): Stats => ({ correct: 0, assisted: 0, misses: 0, streak: 0, times: [] })
 
 function useStats(mode: string) {
   const [stats, setStats] = useState<Stats>(emptyStats)
   const best = useProgress((s) => s.bestStreak[mode] ?? 0)
   const recordStreak = useProgress((s) => s.recordStreak)
-  const hit = (ms?: number) =>
+  useEffect(() => {
+    if (stats.streak > best) recordStreak(mode, stats.streak)
+  }, [stats.streak, best, mode, recordStreak])
+  const hit = (ms?: number, assisted = false) => {
+    // ScaleRun already records each complete scale, including quiz rounds.
+    if (mode !== "scales" && !assisted) {
+      completed({ kind: "quiz", title: mode === "degrees" ? "Treino de graus" : "Treino de acordes" })
+    }
     setStats((s) => {
+      if (assisted) return { ...s, assisted: s.assisted + 1, streak: 0 }
       const streak = s.streak + 1
-      recordStreak(mode, streak)
       return { ...s, correct: s.correct + 1, streak, times: ms ? [...s.times, ms].slice(-30) : s.times }
     })
+  }
   const miss = () => setStats((s) => ({ ...s, misses: s.misses + 1, streak: 0 }))
   const breakStreak = () => setStats((s) => ({ ...s, streak: 0 }))
   return { stats, best, hit, miss, breakStreak, reset: () => setStats(emptyStats()) }
@@ -60,12 +71,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 function StatsLine({ stats, best }: { stats: Stats; best: number }) {
   const avg = stats.times.length ? stats.times.reduce((a, b) => a + b, 0) / stats.times.length / 1000 : null
   const parts = [
-    plural(stats.correct, "acerto", "acertos"),
+    stats.assisted ? stats.correct + " sem ajuda" : plural(stats.correct, "acerto", "acertos"),
+    ...(stats.assisted ? [stats.assisted + " com ajuda"] : []),
     plural(stats.misses, "erro", "erros"),
     `sequência ${stats.streak}${best ? ` (recorde ${best})` : ""}`,
   ]
   if (avg != null) parts.push(`${avg.toFixed(1).replace(".", ",")}s em média`)
-  return <p className="text-center text-lg text-muted-foreground tabular-nums">{parts.join(" · ")}</p>
+  return <div className="grid gap-3"><p className="text-center text-lg text-muted-foreground tabular-nums">{parts.join(" · ")}</p>
+    <Coach tip={stats.streak>=3?"Você acertou três ou mais em sequência. Aumente a variedade em Ajustes.":stats.misses||stats.assisted?"Observe a próxima posição antes de pedir uma dica. Tente de novo devagar.":"Vamos ver o que você lembra. Tente responder antes de revelar as teclas."}/></div>
 }
 
 /** "Ajustes" button + popover, so the exercise stays in focus. */
@@ -238,7 +251,7 @@ function ChordQuiz() {
       <ChordTarget
         key={quiz.id}
         {...item}
-        onSuccess={() => hit(quiz.elapsed())}
+        onSuccess={(assisted) => hit(quiz.elapsed(), assisted)}
         onMiss={miss}
         onAdvance={next}
         actions={
@@ -456,8 +469,8 @@ function DegreeQuiz() {
       <ChordTarget
         key={quiz.id}
         {...item}
-        onSuccess={() => {
-          hit(quiz.elapsed())
+        onSuccess={(assisted) => {
+          hit(quiz.elapsed(), assisted || revealed)
           toast.success(`${romanSymbol(dc, chordStyle)} de ${keyName} = ${symbol}`)
         }}
         onMiss={miss}

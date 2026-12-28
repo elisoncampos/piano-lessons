@@ -1,6 +1,8 @@
 import { useEffect } from "react"
 import { create } from "zustand"
 
+import type { TutorNote } from "@/lib/music/tutor"
+
 /**
  * What a page wants the shared keyboard (bottom dock) to show.
  *  - scale: faint highlight (notes available)
@@ -9,7 +11,7 @@ import { create } from "zustand"
  *  - next: the next note in a sequence (pulses)
  *  - done: already played in a sequence
  */
-export type MarkTone = "scale" | "root" | "target" | "next" | "done"
+export type MarkTone = "scale" | "root" | "target" | "next" | "done" | "finger"
 
 export interface KeyMark {
   tone: MarkTone
@@ -21,7 +23,13 @@ export interface KeyMark {
 export type Marks = Record<number, KeyMark>
 
 export interface KeyboardView {
+  /** Hide note names for unprompted recall, keeping accessible key names. */
+  hideLabels?: boolean
   marks: Marks
+  /** Absent outside guided practice. An empty array keeps the dock steady through rests. */
+  tutor?: TutorNote[]
+  /** Notes demonstrated by the app, separate from the keys held by the player. */
+  preview?: number[]
   /**
    * When set, held keys are judged: green if their pitch class is in the set,
    * red otherwise. Null = neutral color.

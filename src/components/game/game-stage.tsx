@@ -1,6 +1,9 @@
-import { ArrowLeftIcon, ListIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { ArrowLeftIcon, ListIcon, ListMusicIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
+import { ScoreRoll } from "@/components/music/score-roll"
+import { TeacherLink } from "@/components/teacher/goal-picker"
+import { TutorToggle } from "@/components/piano/tutor/tutor-toggle"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { useHotkey } from "@/hooks/use-hotkey"
@@ -13,6 +16,7 @@ import { formatNote, joinList, mod12, neutralSpelling, type Notation } from "@/l
 import { useBareDock } from "@/store/keyboard-view"
 import { useSettings } from "@/store/settings"
 import { scoreKey, useSongs } from "@/store/songs"
+import { recordGuided } from "@/store/teacher"
 import { GradeLetter } from "./badges"
 import { Counter } from "./counter"
 import { KEYS, KeyCap } from "./hotkeys"
@@ -57,6 +61,8 @@ export function GameStage({
   mode,
   speed,
   metronome,
+  sheet,
+  onToggleSheet,
   autostart = false,
   onMode,
   onSpeed,
@@ -71,6 +77,8 @@ export function GameStage({
   metronome: boolean
   /** start right away (the player just pressed "Jogar") */
   autostart?: boolean
+  sheet: boolean
+  onToggleSheet: () => void
   onMode: (m: GameMode) => void
   onSpeed: (s: number) => void
   /** back to the song list */
@@ -78,19 +86,26 @@ export function GameStage({
   className?: string
 }) {
   const notation = useSettings((s) => s.notation)
+  const scoreFrame = useRef<(() => void) | null>(null)
+  const sheetLabel = sheet ? "Ocultar partitura" : "Mostrar partitura"
+  const grandStaff = useMemo(() => notes.some((n) => n.hand !== notes[0].hand), [notes])
   const [record, setRecord] = useState<{ isNew: boolean; best: number | null }>({ isNew: false, best: null })
 
   const finish = useCallback(
-    (r: GameResult) => {
+    (r: GameResult, game: SongGame) => {
       if (!r.full || r.mode === "listen") return setRecord({ isNew: false, best: null })
       const { record: saveErrors, saveScore, scores } = useSongs.getState()
-      saveErrors(piece.id, r.mode === "rhythm" ? r.miss + r.wrong : r.errors)
+      const errors = r.mode === "rhythm" ? r.miss + r.wrong : r.errors
+      saveErrors(piece.id, errors)
+      recordGuided({ kind: "song", id: piece.id, hands }, "Músicas · " + MODES[r.mode].label, game.observations, {
+        piece, firstMidi: game.steps[0]?.[0]?.midi + game.shift, result: { errors, accuracy: r.accuracy },
+      })
       const key = scoreKey(piece.id, r.mode, hands, speed)
       const before = scores[key]
       const isNew = saveScore(key, { score: r.score, grade: r.grade, accuracy: r.accuracy, maxCombo: r.maxCombo, at: Date.now() })
       setRecord({ isNew: isNew && before != null, best: isNew ? r.score : (before?.score ?? null) })
     },
-    [piece.id, hands, speed]
+    [piece, hands, speed]
   )
 
   const { game, snap } = useSongGame({ notes, hands, mode, bpm: piece.bpm, meter: piece.meter, speed, metronome, onFinish: finish })
@@ -101,12 +116,15 @@ export function GameStage({
     if (auto.current) game.play()
   }, [game])
 
-  // Space plays and pauses, Esc pauses and resumes
+  // M is outside the piano mapping. It also works while the player holds a chord.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [role=slider]")) return
-      if (e.code === "Space") {
+      if (e.code === "KeyM" && game.currentStatus !== "done") {
+        e.preventDefault()
+        onToggleSheet()
+      } else if (e.code === "Space") {
         e.preventDefault()
         game.toggle()
       } else if (e.code === "Escape" && (game.currentStatus === "playing" || game.currentStatus === "paused")) {
@@ -116,7 +134,7 @@ export function GameStage({
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [game])
+  }, [game, onToggleSheet])
 
   const retryIcon = useRef<SVGSVGElement>(null)
   const retry = () => {
@@ -153,7 +171,37 @@ export function GameStage({
         className
       )}
     >
-      <NoteHighway game={game} notation={notation} className="animate-in duration-1000 fade-in" />
+      <div className="absolute inset-0 flex flex-col">
+        <div
+          className={cn(
+            "mx-2 shrink-0 overflow-hidden rounded-xl motion-safe:transition-[height,margin] motion-safe:duration-200 sm:mx-4",
+            sheet ? "mt-[68px] ring-1 ring-white/10 sm:mt-[74px]" : "h-0",
+            sheet && mode === "rhythm" && "mt-20 sm:mt-20",
+            sheet && (grandStaff ? "h-[clamp(112px,30%,210px)]" : "h-[clamp(78px,20%,126px)]")
+          )}
+        >
+          {sheet && (
+            <ScoreRoll
+              notes={game.notes}
+              meter={piece.meter}
+              firstBar={firstBar}
+              game={game}
+              frameRef={scoreFrame}
+              roll={false}
+              className="h-full"
+            />
+          )}
+        </div>
+        <div className="relative min-h-0 flex-1">
+          <NoteHighway game={game} notation={notation} scoreFrame={scoreFrame} className="animate-in duration-1000 fade-in" />
+          {mode === "wait" && snap.status === "playing" && (
+            <WaitHint game={game} snap={snap} hands={hands} notation={notation} sheet={sheet} />
+          )}
+          {mode !== "listen" && snap.status === "playing" && (
+            <Center snap={snap} rhythm={mode === "rhythm"} beatMs={60000 / (piece.bpm * speed)} />
+          )}
+        </div>
+      </div>
       <SeekBar game={game} bars={bars} firstBar={firstBar} />
 
       {/* HUD: the song on the left, the score on the right */}
@@ -169,10 +217,30 @@ export function GameStage({
             </p>
           </div>
         </div>
-        <div className={cn(ENTER, "flex shrink-0 items-start gap-1 slide-in-from-top-3")} style={delay(260)}>
+        <div className="flex shrink-0 items-start gap-1">
           {mode === "rhythm" ? <ScoreHud snap={snap} /> : mode === "wait" ? <WaitProgress snap={snap} total={game.steps.length} /> : null}
           <div className="pointer-events-auto flex flex-col items-end">
-            <div className="flex">
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={sheetLabel}
+                aria-keyshortcuts="M"
+                aria-pressed={sheet}
+                title={sheetLabel + " (M)"}
+                disabled={snap.status === "done"}
+                onClick={onToggleSheet}
+                className={cn(
+                  DARK_GHOST,
+                  "relative h-9 gap-1.5 rounded-lg px-2 aria-pressed:bg-amber-400/15 aria-pressed:text-amber-300 max-sm:size-9",
+                  snap.status !== "done" && "z-20"
+                )}
+              >
+                <ListMusicIcon className="size-4" />
+                <span className="max-sm:hidden">Partitura</span>
+                <KeyCap size="sm" className="max-sm:hidden">M</KeyCap>
+              </Button>
+              <TutorToggle compact />
               <Button
                 variant="ghost"
                 size="icon-lg"
@@ -212,15 +280,11 @@ export function GameStage({
         </div>
       </div>
 
-      {mode === "wait" && snap.status === "playing" && <WaitHint game={game} snap={snap} hands={hands} notation={notation} />}
-      {mode !== "listen" && snap.status === "playing" && (
-        <Center snap={snap} rhythm={mode === "rhythm"} beatMs={60000 / (piece.bpm * speed)} />
-      )}
-
       {screen && (
         <Overlay closing={screen.closing} onClosed={() => setScreen(null)}>
           {screen.status === "done" && screen.result ? (
             <Results
+              study={<TeacherLink goal={{kind:"song",id:piece.id,hands}}/>}
               title={piece.title}
               result={screen.result}
               record={record}
@@ -403,7 +467,7 @@ function WaitProgress({ snap, total }: { snap: GameSnapshot; total: number }) {
 }
 
 /** Wait mode: what to play now, or what went wrong. */
-function WaitHint({ game, snap, hands, notation }: { game: SongGame; snap: GameSnapshot; hands: Hands; notation: Notation }) {
+function WaitHint({ game, snap, hands, notation, sheet }: { game: SongGame; snap: GameSnapshot; hands: Hands; notation: Notation; sheet: boolean }) {
   const step = game.steps[snap.stepIndex]
   if (!step) return null
   const shift = snap.offset ?? 0
@@ -413,6 +477,7 @@ function WaitHint({ game, snap, hands, notation }: { game: SongGame; snap: GameS
       role="status"
       className={cn(
         "pointer-events-none absolute inset-x-0 top-20 flex justify-center px-4 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        sheet && "top-2",
         show ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"
       )}
     >
@@ -421,6 +486,7 @@ function WaitHint({ game, snap, hands, notation }: { game: SongGame; snap: GameS
         key={snap.wrongMidi != null ? `x${snap.errors}` : `s${snap.stepIndex}`}
         className={cn(
           "rounded-full px-4 py-1.5 text-center text-lg font-medium text-balance shadow-lg ring-1 transition-colors duration-300",
+          sheet && "py-1 text-sm sm:text-base",
           snap.wrongMidi != null
             ? "animate-shake bg-rose-950/80 text-rose-100 ring-rose-400/30"
             : "animate-in bg-zinc-950/70 text-zinc-100 ring-white/10 duration-300 fade-in zoom-in-95"
@@ -592,6 +658,7 @@ const SPEED_STEP = 0.1
 const clampSpeed = (s: number) => Math.round(Math.max(0.25, Math.min(1.5, s)) * 100) / 100
 
 function Results({
+  study,
   title,
   result,
   record,
@@ -603,6 +670,7 @@ function Results({
   onSpeed,
   onExit,
 }: {
+  study: ReactNode
   title: string
   result: GameResult
   record: { isNew: boolean; best: number | null }
@@ -639,6 +707,7 @@ function Results({
               R
             </KeyCap>
           </Button>
+          {study}
           {exit}
         </div>
       </div>
@@ -717,7 +786,7 @@ function Results({
       )}
       <div className={cn(ENTER, "flex flex-wrap justify-center gap-2 slide-in-from-bottom-2")} style={delay(880)}>
         <Button size="xl" autoFocus onClick={onAgain} aria-keyshortcuts="R" className="bg-amber-400 font-bold text-amber-950 hover:bg-amber-300">
-          <RotateCcwIcon data-icon="inline-start" /> Jogar de novo
+          <RotateCcwIcon data-icon="inline-start" /> Tocar de novo
           <KeyCap pressed={againKey} tone="neutral" className="ml-1">
             R
           </KeyCap>
@@ -727,6 +796,7 @@ function Results({
             {tip.label}
           </Button>
         )}
+        {study}
         {exit}
       </div>
     </div>

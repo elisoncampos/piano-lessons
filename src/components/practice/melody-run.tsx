@@ -10,6 +10,7 @@ import { synth } from "@/lib/audio/synth"
 import { FINGER_NAMES } from "@/lib/music/fingering"
 import { melodySteps, type Hands, type MelodyNote, type Piece } from "@/lib/music/melody"
 import { formatNote, joinList, neutralSpelling, type Notation } from "@/lib/music"
+import { melodyTutor, sustainedFingers } from "@/lib/music/tutor"
 import { useKeyboardDisplay, type Marks } from "@/store/keyboard-view"
 import { useSettings } from "@/store/settings"
 
@@ -70,12 +71,14 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
   const view = useMemo(() => {
     const marks: Marks = {}
     if (player.beat != null) {
-      for (const n of notes)
-        if (player.beat >= n.at && player.beat < n.at + n.dur)
-          marks[n.midi + offset] = { tone: "next", label: name(n.midi, notation), finger: n.finger }
-      return { marks, judgePcs: null }
+      const beat = player.beat
+      const sounding = notes.filter((n) => beat >= n.at && beat < n.at + n.dur)
+      for (const n of sounding)
+        marks[n.midi + offset] = { tone: "next", label: name(n.midi, notation), finger: n.finger }
+      const mine = sounding.filter((n) => hands === "both" || n.hand === hands)
+      return { marks, tutor: melodyTutor(mine, offset, true), judgePcs: null }
     }
-    if (!step) return { marks, judgePcs: null }
+    if (!step) return { marks, tutor: [], judgePcs: null }
     steps[judge.index + 1]?.notes.forEach((n) => (marks[n.midi + offset] = { tone: "scale" }))
     step.notes.forEach(
       (n) =>
@@ -86,8 +89,13 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
         })
     )
     const prev = steps[judge.index - 1]?.notes ?? []
-    return { marks, judgePcs: [], judgeMidis: [...step.notes, ...prev].map((n) => n.midi + offset) }
-  }, [player.beat, notes, offset, notation, step, steps, judge.index, judge.got])
+    const tutor = melodyTutor(step.notes, offset)
+    for (const n of tutor) {
+      if (judge.got.includes(n.midi - offset)) n.state = "rest"
+    }
+    if (hands === "both") tutor.push(...sustainedFingers(notes, tutor, step.at, offset))
+    return { marks, tutor, judgePcs: [], judgeMidis: [...step.notes, ...prev].map((n) => n.midi + offset) }
+  }, [player.beat, notes, offset, notation, step, steps, judge.index, judge.got, hands])
   useKeyboardDisplay(view)
 
   const listen = () => {
@@ -127,6 +135,7 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
         hands={hands}
         meter={piece.meter}
         currentAt={step?.at ?? null}
+        offset={offset}
         playBeat={player.beat}
         notation={notation}
         firstBar={piece.firstBar}

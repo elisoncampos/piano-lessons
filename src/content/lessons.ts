@@ -1,3 +1,4 @@
+import { foundations,readings } from "./foundations"
 import {
   ACORDES_ESQUERDA,
   BAIXO,
@@ -12,7 +13,6 @@ import {
   KOROBEINIKI_INICIO,
   NINAR,
   OCARINA,
-  ODE,
   ODE_INICIO,
   PRELUDIO,
   PRELUDIO_INICIO,
@@ -33,7 +33,7 @@ import type { ScaleDirection } from "@/lib/music/scales"
 
 /** What the keyboard lights up on a step. */
 export type Show =
-  | { kind: "keys"; notes: number[]; fingers?: number[] }
+  | { kind: "keys"; notes: number[]; fingers?: number[]; hand?: Hand }
   | { kind: "chord"; root: number; chord: string; inversion?: number }
   | { kind: "scale"; root: number; scale: string }
   /** a melody to listen to, drawn as a timeline */
@@ -106,11 +106,10 @@ const songListen = (title: string, slot: string, bars: [number, number], text?: 
   show: { kind: "song", slot, bars },
 })
 
-const keys = (notes: number[], fingers?: number[]): Show => ({ kind: "keys", notes, fingers })
+const keys = (notes: number[], fingers?: number[], hand: Hand = "right"): Show => ({ kind: "keys", notes, fingers, hand })
 const showChord = (root: number, chord: string, inversion?: number): Show => ({ kind: "chord", root, chord, inversion })
 const showScale = (root: number, scale: string): Show => ({ kind: "scale", root, scale })
 
-const note = (pc: number): Task => ({ kind: "note", pc })
 const chord = (root: number, c: string, inversion?: number): Task => ({ kind: "chord", root, chord: c, inversion })
 const scale = (root: number, s: string, direction: ScaleDirection = "up", hand: Hand = "right"): Task => ({
   kind: "scale",
@@ -129,95 +128,13 @@ export const PARTS: Part[] = [
   { title: "O som dos jogos", goal: "Fanfarra do herói e Korobeiniki, a música do Tetris" },
   { title: "Músicas dos jogos", goal: "Saria's Song, de Zelda" },
   { title: "Depois do básico", optional: true },
+  {title:"Leitura de partitura"},
 ]
 
 const [P1, P2, P3, P4, P5, P6, P7] = PARTS.map((p) => p.title)
 
 export const LESSONS: Lesson[] = [
-  // ------------------------------------------------------------ Primeiros passos
-  {
-    id: "postura",
-    part: P1,
-    title: "Postura e os dedos",
-    steps: [
-      say("Bem-vindo! Vamos do zero até as músicas dos jogos.", "Cada tela tem uma ideia só. Leia, toque e siga no seu ritmo."),
-      say("Sente de frente para o meio do teclado.", "Pés no chão, costas retas, cotovelos um pouco à frente do corpo."),
-      say("Deixe a mão arredondada.", "Como se segurasse uma bola pequena. Toque com a ponta dos dedos."),
-      say(
-        "Cada dedo tem um número.",
-        "1 é o polegar, 2 o indicador, 3 o médio, 4 o anelar e 5 o mindinho.",
-        keys([60, 62, 64, 65, 67], [1, 2, 3, 4, 5])
-      ),
-      say(
-        "Na mão esquerda, os números são os mesmos.",
-        "O polegar continua sendo 1. Ele só fica do outro lado.",
-        keys([48, 50, 52, 53, 55], [5, 4, 3, 2, 1])
-      ),
-      say("Esses números vão aparecer em cima das teclas.", "Eles dizem qual dedo usar. É só seguir."),
-    ],
-  },
-  {
-    id: "teclado",
-    part: P1,
-    title: "Achando o Dó",
-    steps: [
-      say(
-        "O teclado repete o mesmo desenho.",
-        "São 7 teclas brancas e 5 pretas, de novo e de novo.",
-        keys([60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71])
-      ),
-      say("As teclas pretas vêm em grupos de 2 e de 3.", "É olhando para elas que você se localiza.", keys([61, 63, 66, 68, 70])),
-      say("O Dó fica logo à esquerda do grupo de 2 pretas.", "Em partituras e tutoriais, o Dó se chama C.", keys([48, 60, 72])),
-      play("Toque um Dó. Qualquer um.", note(0)),
-      say("O Dó do meio do teclado é o Dó central.", "É dele que a mão direita parte. Ele aparece como C4.", keys([60])),
-      quiz("Agora sem ajuda: toque um Dó.", note(0), "Procure o grupo de 2 pretas."),
-    ],
-  },
-  {
-    id: "notas-brancas",
-    part: P1,
-    title: "As sete notas",
-    steps: [
-      say("Depois do Dó vêm Ré, Mi, Fá, Sol, Lá e Si.", "Depois do Si, começa outro Dó.", keys([60, 62, 64, 65, 67, 69, 71])),
-      say("Cada nota tem uma letra.", "C, D, E, F, G, A e B. Começa no C e segue o alfabeto.", keys([60, 62, 64, 65, 67, 69, 71])),
-      play("Toque o Ré (D).", note(2), "É a branca no meio do grupo de 2 pretas."),
-      play("Toque o Mi (E).", note(4), "Logo à direita do grupo de 2 pretas."),
-      play("Toque o Fá (F).", note(5), "Logo à esquerda do grupo de 3 pretas."),
-      play("Toque o Sol (G).", note(7)),
-      play("Toque o Lá (A).", note(9)),
-      play("Toque o Si (B).", note(11)),
-      quiz("Agora sem ajuda: o Sol (G).", note(7)),
-      quiz("E o Mi (E).", note(4)),
-    ],
-  },
-  {
-    id: "posicao-do",
-    part: P1,
-    title: "A posição de Dó",
-    steps: [
-      say(
-        "Coloque o polegar direito no Dó central.",
-        "Cada dedo fica em uma tecla: Dó, Ré, Mi, Fá e Sol.",
-        keys([60, 62, 64, 65, 67], [1, 2, 3, 4, 5])
-      ),
-      say("Essa é a posição de Dó.", "Muita música de iniciante cabe inteira aqui, sem mexer a mão."),
-      play("Suba e desça, um dedo por tecla.", five(0)),
-      say("Tente não olhar para os dedos.", "Sinta as teclas com a mão e deixe os olhos na tela."),
-      play("De novo, agora mais leve.", five(0)),
-    ],
-  },
-  {
-    id: "primeira-melodia",
-    part: P1,
-    title: "Sua primeira música",
-    steps: [
-      listen("Esta é a Ode to Joy, de Beethoven.", ODE_INICIO, "Aperte Ouvir. Ela usa só as cinco notas da posição de Dó."),
-      say("Cada barra colorida é uma nota.", "Barra mais comprida, nota mais longa. Barra mais alta, nota mais aguda."),
-      melody("Toque o começo. O teclado espera você.", ODE_INICIO, "right", "Siga a tecla acesa e o número do dedo."),
-      melody("Agora a música inteira.", ODE),
-      say("Você tocou sua primeira música!", "Ela fica na aba Músicas, para treinar quando quiser."),
-    ],
-  },
+  ...foundations.map(({id,title,steps})=>({id,title,part:P1,steps})),
 
   // ------------------------------------------------------------ Ritmo e melodias
   {
@@ -287,7 +204,7 @@ export const LESSONS: Lesson[] = [
       say(
         "Coloque o mindinho esquerdo no Dó abaixo do central.",
         "Os outros dedos ficam em Ré, Mi, Fá e Sol. O polegar fica no Sol.",
-        keys([48, 50, 52, 53, 55], [5, 4, 3, 2, 1])
+        keys([48, 50, 52, 53, 55], [5, 4, 3, 2, 1], "left")
       ),
       play("Suba e desça com a esquerda.", five(0, "left")),
       say("Na esquerda, subir começa pelo mindinho.", "É o espelho da mão direita."),
@@ -356,9 +273,9 @@ export const LESSONS: Lesson[] = [
     title: "Acompanhar com a esquerda",
     steps: [
       say("Na maioria das músicas, a esquerda faz os acordes e a direita, a melodia.", "Vamos montar três acordes que quase não mexem a mão."),
-      say("Dó maior, com o mindinho no Dó.", "Dedos 5, 3 e 1: Dó, Mi e Sol.", keys([48, 52, 55], [5, 3, 1])),
-      say("Fá maior, com o mindinho parado no Dó.", "Dedos 5, 2 e 1: Dó, Fá e Lá. São as notas do Fá, em outra ordem.", keys([48, 53, 57], [5, 2, 1])),
-      say("Sol com sétima: o mindinho desce para o Si.", "Dedos 5, 2 e 1: Si, Fá e Sol. Esse acorde pede para voltar ao Dó.", keys([47, 53, 55], [5, 2, 1])),
+      say("Dó maior, com o mindinho no Dó.", "Dedos 5, 3 e 1: Dó, Mi e Sol.", keys([48, 52, 55], [5, 3, 1], "left")),
+      say("Fá maior, com o mindinho parado no Dó.", "Dedos 5, 2 e 1: Dó, Fá e Lá. São as notas do Fá, em outra ordem.", keys([48, 53, 57], [5, 2, 1], "left")),
+      say("Sol com sétima: o mindinho desce para o Si.", "Dedos 5, 2 e 1: Si, Fá e Sol. Esse acorde pede para voltar ao Dó.", keys([47, 53, 55], [5, 2, 1], "left")),
       melody("Toque os três, segurando cada um.", ACORDES_ESQUERDA, "left"),
       listen("Ouça o Tema da vila.", VILA, "A direita faz a melodia. A esquerda segura esses acordes."),
       melody("Toque a melodia com a direita.", VILA, "right"),
@@ -444,11 +361,11 @@ export const LESSONS: Lesson[] = [
       ),
       melody("Passeie pelas cinco notas.", FLORESTA_PASSOS, "right", "As barras curtinhas são notas rápidas. Comece devagar."),
       say("Agora a esquerda: o vaivém da floresta.", "Acorde de Fá, acorde de Sol, e de volta. Esse balanço deixa a música no ar."),
-      say("O acorde de Fá na esquerda.", "Mindinho no Fá, médio no Lá, polegar no Dó.", keys([53, 57, 60], [5, 3, 1])),
+      say("O acorde de Fá na esquerda.", "Mindinho no Fá, médio no Lá, polegar no Dó.", keys([53, 57, 60], [5, 3, 1], "left")),
       say(
         "Para o Sol, a mão inteira anda uma tecla para a direita.",
         "O formato não muda: Sol, Si e Ré.",
-        keys([55, 59, 62], [5, 3, 1])
+        keys([55, 59, 62], [5, 3, 1], "left")
       ),
       melody("Vá e volte entre os dois.", VAIVEM, "left", "Levante a mão inteira e pouse uma tecla ao lado."),
       listen("Juntando tudo: Clareira.", CLAREIRA, "Uma música feita para o app, com as mesmas notas e o mesmo vaivém."),
@@ -559,6 +476,7 @@ export const LESSONS: Lesson[] = [
       play("Agora resolva no Am.", chord(9, "min"), "Ouviu como ele chega em casa?"),
     ],
   },
+  ...readings.map(({id,title,steps})=>({id,title,part:PARTS[7].title,steps})),
 ]
 
 export const LESSON_BY_ID: Record<string, Lesson> = Object.fromEntries(LESSONS.map((l) => [l.id, l]))

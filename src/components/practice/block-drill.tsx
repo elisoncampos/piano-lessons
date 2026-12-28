@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { RestartButton } from "@/components/game/hotkeys"
 import { NoteChip } from "@/components/music/note-chip"
 import { cn } from "@/lib/utils"
-import { joinList, mod12 } from "@/lib/music"
+import { joinList, mod12, type Hand } from "@/lib/music"
+import { position } from "@/lib/music/tutor"
 import { useInput } from "@/store/input"
 import { useKeyboardDisplay, type Marks } from "@/store/keyboard-view"
 
@@ -20,11 +21,13 @@ export interface Block {
  */
 export function BlockDrill({
   blocks,
+  hand,
   nameOf,
   onComplete,
   className,
 }: {
   blocks: Block[]
+  hand: Hand
   /** MIDI → note name in the scale's spelling */
   nameOf: (midi: number) => string
   onComplete?: () => void
@@ -77,8 +80,8 @@ export function BlockDrill({
         }
       })
     )
-    return { marks, judgePcs: done ? null : pcs }
-  }, [blocks, index, done, pcs, nameOf])
+    return { marks, judgePcs: done ? null : pcs, tutor: done ? [] : position(hand, block.notes, block.fingers) }
+  }, [blocks, index, done, pcs, nameOf, hand, block])
   useKeyboardDisplay(view)
 
   const names = (ms: number[]) => joinList(ms.map(nameOf))

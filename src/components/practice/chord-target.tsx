@@ -7,6 +7,7 @@ import { useChordJudge } from "@/hooks/use-judges"
 import { usePop } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { formatNote, mod12, neutralSpelling } from "@/lib/music/notes"
+import { chordTutor } from "@/lib/music/tutor"
 import { useInput } from "@/store/input"
 import { useKeyboardDisplay, type Marks } from "@/store/keyboard-view"
 import { describePlayed } from "./chord-item"
@@ -25,7 +26,7 @@ interface ChordTargetProps {
   /** suggested voicing (MIDI), for the hand-position hint */
   notes?: number[]
   defaultHint?: boolean
-  onSuccess?: () => void
+  onSuccess?: (assisted: boolean) => void
   onMiss?: (played: number[]) => void
   /** called after a success once every key is released */
   onAdvance?: () => void
@@ -52,6 +53,7 @@ export function ChordTarget({
 }: ChordTargetProps) {
   const { notation, chordStyle } = useSettings()
   const [hint, setHint] = useState(defaultHint)
+  const assisted = useRef(defaultHint)
   const [done, setDone] = useState(false)
   const [miss, setMiss] = useState<string | null>(null)
   const held = useInput((s) => s.held)
@@ -62,7 +64,7 @@ export function ChordTarget({
     onSuccess: () => {
       setDone(true)
       setMiss(null)
-      onSuccess?.()
+      onSuccess?.(assisted.current)
     },
     onMiss: (played) => {
       setMiss(describePlayed(played, chordStyle, notation))
@@ -81,10 +83,11 @@ export function ChordTarget({
   const view = useMemo(
     () => ({
       marks: hint || done ? hintMarks : {},
+      tutor: (hint || done) && notes ? chordTutor(notes) : undefined,
       judgePcs: pcs,
       heldLabels: spelling,
     }),
-    [hint, done, hintMarks, pcs, spelling]
+    [hint, done, hintMarks, pcs, spelling, notes]
   )
   useKeyboardDisplay(view)
 
@@ -164,7 +167,10 @@ export function ChordTarget({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <HotkeyButton hotkey="hint" variant="outline" size="xl" onPress={() => setHint((h) => !h)}>
+        <HotkeyButton hotkey="hint" variant="outline" size="xl" onPress={() => {
+          assisted.current = true
+          setHint((h) => !h)
+        }}>
           {hint ? <EyeOffIcon data-icon="inline-start" /> : <EyeIcon data-icon="inline-start" />}
           {hint ? "Esconder a dica" : "Mostrar como tocar"}
         </HotkeyButton>

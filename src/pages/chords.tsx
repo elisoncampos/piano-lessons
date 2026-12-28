@@ -1,16 +1,18 @@
 import { ArrowDownIcon, CheckIcon, ChevronDownIcon, Volume2Icon } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { Disclosure } from "@/components/music/disclosure"
 import { HandGuide } from "@/components/music/hand-guide"
+import { Coach } from "@/components/teacher/coaching"
 import { NoteChip } from "@/components/music/note-chip"
+import { Segmented } from "@/components/music/segmented"
 import { RootPicker } from "@/components/music/root-picker"
 import { chordMarks, fingersByNote, spellingLabels } from "@/components/piano/marks"
 import { Piano } from "@/components/piano/piano"
 import { Button } from "@/components/ui/button"
 import { useChordJudge } from "@/hooks/use-judges"
 import { cn } from "@/lib/utils"
-import { synth } from "@/lib/audio/synth"
+import { useNotePreview } from "@/hooks/use-piece-player"
 import {
   bassToneForInversion,
   buildChord,
@@ -26,7 +28,12 @@ import {
   joinList,
   neutralSpelling,
   voicing,
+  type Hand,
 } from "@/lib/music"
+import { chordTutor } from "@/lib/music/tutor"
+import { mod12 } from "@/lib/music/notes"
+import { onNote, useInput } from "@/store/input"
+import { recordGuided } from "@/store/teacher"
 import { useFocusKeyboard, useKeyboardDisplay } from "@/store/keyboard-view"
 import { useSettings } from "@/store/settings"
 import { useUiPrefs } from "@/store/ui-prefs"
@@ -56,18 +63,50 @@ export function ChordsPage() {
   const notes = useMemo(() => voicing(chord, inv ?? 0, 60), [chord, inv])
   const bassTone = inv != null ? bassToneForInversion(chord, inv) : null
 
+  const [hand, setHand] = useState<Hand>("right")
+  const { playNotes, preview } = useNotePreview()
+  const singleHand = !!chordFingering(notes, "right")
   const view = useMemo(
     () => ({
-      marks: chordMarks(notes, chord, "note", notation, "target", {}, fingersByNote(notes)),
+      marks: chordMarks(notes, chord, "note", notation, "target", {}, fingersByNote(notes, hand)),
+      tutor: chordTutor(notes, hand),
+      preview,
       judgePcs: chord.pcs,
       heldLabels: spelling,
     }),
-    [notes, chord, notation, spelling]
+    [notes, chord, notation, spelling, hand, preview]
   )
   useKeyboardDisplay(view)
   useFocusKeyboard()
 
-  const judge = useChordJudge({ target: chord.pcs, bassPc: bassTone?.pc ?? null })
+  // Keep the timing of the keys still held, excluding any released corrections.
+  const attacks = useRef(new Map<number, number>())
+  const misses = useRef(0)
+  useEffect(() => {
+    attacks.current.clear()
+    misses.current = 0
+    return onNote(e => {
+      if (e.type === "on") attacks.current.set(e.midi, e.time)
+      else attacks.current.delete(e.midi)
+    })
+  }, [chord, inv, hand])
+  const judge = useChordJudge({
+    target: chord.pcs,
+    bassPc: bassTone?.pc ?? null,
+    onMiss: () => { misses.current++ },
+    onSuccess: () => {
+      const firstMidi = useInput.getState().held[0]
+      const bass = mod12(firstMidi)
+      const inversion = Array.from({ length: invCount }, (_, n) => n)
+        .find(n => bassToneForInversion(chord, n).pc === bass)
+      const times = [...attacks.current.values()]
+      if (inversion != null && times.length >= chord.pcs.length) {
+        recordGuided({ kind: "chord", root: chordRoot, type: chordType, hands: hand, inversion },
+          "Acordes · Em bloco", [{ first: Math.min(...times), last: Math.max(...times), misses: misses.current }], { firstMidi })
+      }
+      misses.current = 0
+    },
+  })
   const names = (pcs: number[]) => joinList(pcs.map((pc) => spelling[pc] ?? formatNote(neutralSpelling(pc), notation)))
   const symbol = chordSymbol(chord, chordStyle, notation, bassTone?.spelled ?? null)
   const feel = CHORD_FEEL[chord.type.id]
@@ -89,7 +128,7 @@ export function ChordsPage() {
   )
 
   return (
-    <div className="page-enter mx-auto flex max-w-3xl flex-col gap-12 px-6 py-8">
+    <div className="page-enter mx-auto flex max-w-3xl flex-col gap-7 px-6 py-6 [@media(max-height:800px)]:gap-4 [@media(max-height:800px)]:py-3">
       <section className="flex flex-col gap-3">
         <RootPicker value={chordRoot} onChange={(pc) => prefs.set({ chordRoot: pc })} />
         <div className="flex flex-wrap items-center gap-1">
@@ -106,11 +145,11 @@ export function ChordsPage() {
         )}
       </section>
 
-      <section className="flex flex-col items-start gap-5">
+      <section className="flex flex-col items-start gap-4 [@media(max-height:800px)]:gap-2.5">
         {/* a new chord slides in */}
         <h1
           key={symbol}
-          className="animate-in text-7xl leading-none font-semibold tracking-tight duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in slide-in-from-bottom-3"
+          className="animate-in text-6xl leading-none font-semibold tracking-tight duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] fade-in slide-in-from-bottom-3"
         >
           {symbol}
         </h1>
@@ -118,10 +157,27 @@ export function ChordsPage() {
           {chordWords(chord)}
           {feel && <span className="text-muted-foreground">: {feel}.</span>}
         </p>
-        <HandGuide notes={notes} spelling={spelling} notation={notation} />
-        <Button variant="outline" size="xl" onClick={() => synth.playNotes(notes, { duration: 1.6 })}>
-          <Volume2Icon data-icon="inline-start" /> Ouvir
-        </Button>
+        <Coach goal={{kind:"chord",root:chordRoot,type:chordType,hands:hand,inversion:inv??0}} tip="Prepare os dedos sobre as notas indicadas. Toque todas juntas e solte."/>
+        <HandGuide notes={notes} spelling={spelling} notation={notation} hand={hand} />
+        <div className="flex flex-wrap items-center gap-3">
+          {singleHand && (
+            <Segmented
+              className="overflow-hidden"
+              aria-label="Mão para o acorde"
+              value={hand}
+              onChange={setHand}
+              size="lg"
+              options={[
+                { value: "right", label: "Mão direita" },
+                { value: "left", label: "Mão esquerda" },
+              ]}
+            />
+          )}
+          <Button variant="outline" size="xl" onClick={() => playNotes(notes, { duration: 1.6 })}>
+            <Volume2Icon data-icon="inline-start" /> Ouvir
+          </Button>
+
+        </div>
 
         <div
           role="status"
@@ -183,7 +239,7 @@ export function ChordsPage() {
             {Array.from({ length: invCount }, (_, i) => {
               const v = voicing(chord, i, 60)
               const bass = bassToneForInversion(chord, i)
-              const fingers = chordFingering(v, "right")
+              const fingers = chordFingering(v, hand)
               const [start, end] = miniRange(v)
               return (
                 <button
@@ -192,7 +248,7 @@ export function ChordsPage() {
                   aria-pressed={inv === i}
                   onClick={() => {
                     setInversion(inv === i ? null : i)
-                    synth.playNotes(v, { duration: 1.4 })
+                    playNotes(inv === i ? voicing(chord, 0, 60) : v, { duration: 1.4 })
                   }}
                   className={cn(
                     "flex flex-col gap-3 rounded-xl p-4 text-left ring-1 ring-border transition-[background-color,box-shadow,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-muted/60 hover:shadow-lg active:translate-y-0",
@@ -206,7 +262,7 @@ export function ChordsPage() {
                   <Piano
                     start={start}
                     end={end}
-                    marks={chordMarks(v, chord, "none", notation, "target", {}, fingersByNote(v))}
+                    marks={chordMarks(v, chord, "none", notation, "target", {}, fingersByNote(v, hand))}
                     interactive={false}
                     labels="none"
                     height={72}

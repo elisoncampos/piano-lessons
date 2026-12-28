@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 
+import { ScoreRoll } from "@/components/music/score-roll"
 import { cn } from "@/lib/utils"
 import type { Hands, MelodyNote } from "@/lib/music/melody"
 import { formatNote, neutralSpelling, type Notation } from "@/lib/music/notes"
@@ -17,6 +18,7 @@ interface MelodyRollProps {
   onSeek?: (beat: number) => void
   /** number shown on the first bar, minus one (a stretch cut out of a longer song) */
   firstBar?: number
+  offset?: number
   height?: number
   /** cap for wide pieces (they grow taller to keep chords readable) */
   maxHeight?: number
@@ -46,7 +48,23 @@ function useWidth() {
  * The melody as bars on a timeline: longer bar = hold longer, higher = higher note.
  * The current notes sit near the left edge and the rest scrolls in from the right.
  */
-export function MelodyRoll({
+export function MelodyRoll(props: MelodyRollProps) {
+  if (props.onSeek) return <LegacyRoll {...props} />
+  return (
+    <ScoreRoll
+      notes={props.notes}
+      hands={props.hands}
+      meter={props.meter}
+      beat={props.playBeat ?? props.currentAt ?? props.notes.at(-1)?.at ?? 0}
+      firstBar={props.firstBar}
+      shift={props.offset}
+      roll
+      className={cn("h-48 sm:h-52", props.className)}
+    />
+  )
+}
+
+function LegacyRoll({
   notes,
   hands,
   meter,
