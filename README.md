@@ -1,4 +1,4 @@
-# Tônica — piano no seu teclado MIDI
+# Diatônica — piano no seu teclado MIDI
 
 Aulas de piano para quem nunca tocou e quer chegar nas músicas de videogame (Zelda, Chrono, Final Fantasy, Dragon Quest, Ys).
 Uma coisa por vez: o teclado na tela acende a próxima tecla, mostra o dedo e espera você acertar.
@@ -14,13 +14,13 @@ npm install
 npm run dev
 ```
 
-Abra no **Chrome ou Edge** (o Safari não tem Web MIDI). Na primeira vez o navegador pede permissão para acessar dispositivos MIDI.
+Abra no **Chrome ou Edge** (o Safari não tem Web MIDI). A página inicial (`/`) tem um piano interativo. A área de estudo (`/aprender`) funciona com conta ou como visitante. O navegador pede acesso aos dispositivos MIDI ao abrir a área de estudo.
 
 Sem teclado MIDI? Clique nas teclas ou use o teclado do computador: `A W S E D F T G Y H U J K` (Z/X mudam a oitava).
 
 ## Contas e progresso
 
-Abra **Entrar → Criar conta** (`/conta?cadastro`), escolha uma meta diária e guarde o código de recuperação. O e-mail identifica a conta. Não há envio ou confirmação de e-mail. Para recuperar o acesso, use **Esqueci a senha** e o código. A troca de senha encerra as outras sessões e gera um código novo. Sem a senha e sem o código, a conta não pode ser recuperada pelo aplicativo.
+Abra **Começar grátis** (`/conta?cadastro`), escolha uma meta diária e guarde o código de recuperação. O e-mail identifica a conta. Não há envio ou confirmação de e-mail. Para recuperar o acesso, use **Esqueci a senha** e o código. A troca de senha encerra as outras sessões e gera um código novo. Sem a senha e sem o código, a conta não pode ser recuperada pelo aplicativo.
 
 O modo visitante mantém as chaves locais existentes. Ao cadastrar, você pode copiar o progresso para a conta. A cópia de visitante continua no navegador, acessível a quem usa o mesmo perfil do navegador. Entrar em uma conta existente preserva os dois históricos separados. O histórico anterior de XP é reconstruído das aulas e das tentativas que ainda estavam salvas.
 

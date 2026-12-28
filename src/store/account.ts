@@ -320,7 +320,7 @@ export function exportData() {
   const json = JSON.stringify({ user: state().user, progress: snapshot() }, null, 2)
   const link = document.createElement("a")
   link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }))
-  link.download = "tonica-progresso.json"
+  link.download = "diatonica-progresso.json"
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useId, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router"
 import {
   ArrowRightIcon,
@@ -6,12 +6,14 @@ import {
   CloudCheckIcon,
   CopyIcon,
   DownloadIcon,
+  EyeIcon,
+  EyeOffIcon,
   KeyRoundIcon,
   LogOutIcon,
   Trash2Icon,
 } from "lucide-react"
 import { toast } from "sonner"
-import { PianoArt } from "@/components/teacher/piano-art"
+import { Brand } from "@/components/layout/brand"
 import { Button } from "@/components/ui/button"
 import {
   authenticate,
@@ -54,20 +56,40 @@ function Field({
   autoComplete?: string
   value?: string
 }) {
+  const id = useId()
+  const [visible, show] = useState(false)
+  const password = type === "password"
   return (
-    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-      {label}
-      <input
-        required
-        name={name}
-        type={type}
-        defaultValue={value}
-        autoComplete={autoComplete}
-        minLength={type === "password" ? 10 : name === "code" ? 32 : 1}
-        maxLength={type === "password" ? 128 : name === "code" ? 32 : type === "email" ? 254 : 50}
-        className="h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base font-normal outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/25"
-      />
-    </label>
+    <div className="grid min-w-0 gap-1.5 text-sm font-medium">
+      <label htmlFor={id}>{label}</label>
+      <div className="relative">
+        <input
+          required
+          id={id}
+          name={name}
+          type={password && visible ? "text" : type}
+          defaultValue={value}
+          autoComplete={autoComplete}
+          minLength={password ? 10 : name === "code" ? 32 : 1}
+          maxLength={password ? 128 : name === "code" ? 32 : type === "email" ? 254 : 50}
+          className={
+            "h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base font-normal outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/25" +
+            (password ? " pr-12" : "")
+          }
+        />
+        {password && (
+          <button
+            type="button"
+            aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+            aria-controls={id}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground hover:text-foreground"
+            onClick={() => show(!visible)}
+          >
+            {visible ? <EyeOffIcon className="size-[18px]" /> : <EyeIcon className="size-[18px]" />}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -139,6 +161,56 @@ function Submit({
   )
 }
 
+function AccessFrame({
+  children,
+  signup = false,
+  savingCode = false,
+}: {
+  children: ReactNode
+  signup?: boolean
+  savingCode?: boolean
+}) {
+  const logo = <Brand className="w-36 lg:w-[168px]" />
+  return (
+    <main className="diatonica access dark">
+      <aside className="access-photo">
+        {savingCode ? (
+          logo
+        ) : (
+          <Link to="/" className="self-start" aria-label="Diatônica, página inicial">
+            {logo}
+          </Link>
+        )}
+        <div className="hidden lg:block">
+          <p className="text-[clamp(44px,4.8vw,84px)] leading-[1.05] font-medium tracking-[-.055em]">
+            {signup ? (
+              <>
+                Do primeiro dó
+                <br />
+                <em>à sua música.</em>
+              </>
+            ) : (
+              <>
+                Seu piano,
+                <br />
+                <em>no seu ritmo.</em>
+              </>
+            )}
+          </p>
+          <p className="mt-5 max-w-[370px] text-base leading-relaxed text-zinc-300">
+            {signup
+              ? "Escolha sua meta e comece a tocar com o Meu Professor desde a primeira aula."
+              : "Suas aulas, seu plano de estudo e seu progresso acompanham você em qualquer dispositivo."}
+          </p>
+        </div>
+      </aside>
+      <div className="access-content">
+        <div className="mx-auto w-full max-w-[410px]">{children}</div>
+      </div>
+    </main>
+  )
+}
+
 function Access() {
   const [query] = useSearchParams()
   const mode = query.has("cadastro") ? "register" : query.has("recuperar") ? "recover" : "login"
@@ -148,131 +220,110 @@ function Access() {
   const target = useJournal((s) => s.target)
   const message = useAccount((s) => s.message)
   return (
-    <div className="mx-auto grid min-h-full max-w-lg grid-cols-1 content-center gap-7 p-4 md:max-w-5xl md:grid-cols-[1fr_1.05fr] md:p-9">
-      <section className="relative isolate hidden overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_bottom_right,#455486,#191f3e_60%,#11142b)] p-9 text-white md:block">
-        <div className="absolute inset-x-0 bottom-0 h-1/2 max-md:hidden [&>svg]:w-full [&>svg]:mask-none">
-          <PianoArt pitches={[60, 64, 67]} />
-        </div>
-        <div className="relative">
-          <p className="mb-4 text-sm font-semibold text-amber-300">Tônica • Piano</p>
-          <h2 className="max-w-xs text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-            Seu próximo treino começa onde você parou.
-          </h2>
-          <p className="mt-4 max-w-xs leading-relaxed text-indigo-100">
-            Leve suas aulas, recordes e o plano do Meu Professor para outro dispositivo.
-          </p>
-        </div>
-      </section>
-      <div className={panel}>
-        <h1 className="mb-2 text-2xl font-semibold tracking-tight">
-          {signup ? "Criar conta" : reset ? "Recuperar acesso" : "Entrar no Tônica"}
-        </h1>
-        <p className="mb-6 text-sm text-muted-foreground">
-          {signup
-            ? "Já tem uma conta? "
-            : reset
-              ? "Use o código que você guardou ao criar a conta ou trocar a senha. "
-              : "Primeira vez aqui? "}
-          <Link className={link + " text-foreground"} to={mode === "login" ? "/conta?cadastro" : "/conta"}>
-            {mode === "login" ? "Criar conta" : "Entrar"}
-          </Link>
-        </p>
-        {message && <p className="mb-3 text-sm text-amber-600">{message}</p>}
-        <Submit
-          key={mode}
-          label={signup ? "Criar conta" : reset ? "Redefinir senha" : "Entrar"}
-          onSubmit={async (fields) => {
-            await authenticate(mode, fields, fields.transfer === "on")
-            if (mode === "login") next("/progresso", { replace: true })
-          }}
-        >
-          {signup && <Field name="name" label="Nome" autoComplete="name" />}
-          <Field name="email" label="E-mail" type="email" autoComplete="username" />
-          {reset && <Field name="code" label="Código de recuperação" autoComplete="off" />}
-          <Field
-            name="password"
-            label={reset ? "Nova senha" : signup ? "Senha · mínimo de 10 caracteres" : "Senha"}
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-          />
-          {signup && (
-            <>
-              <Target value={target} />
-              {hasGuestData() && (
-                <label className="flex items-start gap-2 text-sm">
-                  <input className="mt-1 shrink-0 accent-amber-500" type="checkbox" name="transfer" />
-                  <span>
-                    Copiar meu progresso de visitante para a conta.
-                    <small className="mt-1 block text-muted-foreground">
-                      A cópia de visitante continua neste navegador. Seus arquivos MIDI ficam neste
-                      dispositivo.
-                    </small>
-                  </span>
-                </label>
-              )}
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Sua conta salva o histórico de estudo, títulos das músicas e resultados. As imagens da câmera
-                ficam no dispositivo.
-              </p>
-            </>
-          )}
-          {mode === "login" && (
-            <Link className={link + " justify-self-end text-sm"} to="/conta?recuperar">
-              Esqueci a senha
-            </Link>
-          )}
-        </Submit>
-        <Link
-          to="/progresso"
-          className="mt-5 block text-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          Continuar como visitante
+    <AccessFrame signup={signup}>
+      <h1 className="mb-2 text-[34px] leading-tight font-semibold tracking-[-.045em]">
+        {signup ? "Crie sua conta" : reset ? "Recuperar acesso" : "Entrar na Diatônica"}
+      </h1>
+      <p className="mb-6 text-sm leading-relaxed text-zinc-400">
+        {signup
+          ? "Já tem uma conta? "
+          : reset
+            ? "Use o código que você guardou ao criar a conta ou trocar a senha. "
+            : "Primeira vez aqui? "}
+        <Link className={link + " text-[#ffc138]"} to={mode === "login" ? "/conta?cadastro" : "/conta"}>
+          {mode === "login" ? "Criar conta grátis" : "Entrar"}
         </Link>
-      </div>
-    </div>
+      </p>
+      {message && <p className="mb-3 text-sm text-amber-600">{message}</p>}
+      <Submit
+        key={mode}
+        label={signup ? "Criar conta" : reset ? "Redefinir senha" : "Entrar"}
+        onSubmit={async (fields) => {
+          await authenticate(mode, fields, fields.transfer === "on")
+          if (mode === "login") next("/aprender", { replace: true })
+        }}
+      >
+        {signup && <Field name="name" label="Nome" autoComplete="name" />}
+        <Field name="email" label="E-mail" type="email" autoComplete="username" />
+        {reset && <Field name="code" label="Código de recuperação" autoComplete="off" />}
+        <Field
+          name="password"
+          label={reset ? "Nova senha" : signup ? "Senha · mínimo de 10 caracteres" : "Senha"}
+          type="password"
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+        />
+        {signup && (
+          <>
+            <Target value={target} />
+            {hasGuestData() && (
+              <label className="flex items-start gap-2 text-sm">
+                <input className="mt-1 shrink-0 accent-amber-500" type="checkbox" name="transfer" />
+                <span>
+                  Copiar meu progresso de visitante para a conta.
+                  <small className="mt-1 block text-muted-foreground">
+                    A cópia de visitante continua neste navegador. Seus arquivos MIDI ficam neste dispositivo.
+                  </small>
+                </span>
+              </label>
+            )}
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Sua conta salva o histórico de estudo, títulos das músicas e resultados. As imagens da câmera
+              ficam no dispositivo.
+            </p>
+          </>
+        )}
+        {mode === "login" && (
+          <Link className={link + " justify-self-end text-sm text-zinc-300"} to="/conta?recuperar">
+            Esqueci a senha
+          </Link>
+        )}
+      </Submit>
+      <Link to="/aprender" className="mt-5 block py-1 text-center text-sm text-zinc-400 hover:text-white">
+        Continuar como visitante
+      </Link>
+    </AccessFrame>
   )
 }
 
 function Recovery({ code }: { code: string }) {
   const navigate = useNavigate()
+  const [query] = useSearchParams()
   const [copied, setCopied] = useState(false)
   return (
-    <div className="mx-auto max-w-lg px-4 py-14">
-      <div className={panel}>
-        <KeyRoundIcon className="mb-4 size-8 text-amber-500" />
-        <h1 className="text-2xl font-semibold">Guarde este código</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Você vai precisar dele se esquecer a senha. Ele aparece só agora e substitui qualquer código
-          anterior. Salve em um lugar seguro.
-        </p>
-        <div className="my-6 grid gap-3 rounded-xl bg-muted p-4 text-center">
-          <code className="break-all select-all">{code}</code>
-          <Button
-            variant="outline"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(code)
-                setCopied(true)
-              } catch {
-                toast.error("Selecione o código acima e copie manualmente.")
-              }
-            }}
-          >
-            {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? "Copiado" : "Copiar código"}
-          </Button>
-        </div>
+    <AccessFrame savingCode>
+      <KeyRoundIcon className="mb-4 size-8 text-amber-500" />
+      <h1 className="text-2xl font-semibold">Guarde este código</h1>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        Você vai precisar dele se esquecer a senha. Ele aparece só agora e substitui qualquer código anterior.
+        Salve em um lugar seguro.
+      </p>
+      <div className="my-6 grid gap-3 rounded-xl bg-muted p-4 text-center">
+        <code className="break-all select-all">{code}</code>
         <Button
-          className={action + " w-full"}
-          onClick={() => {
-            useAccount.setState({ code: undefined })
-            navigate("/progresso", { replace: true })
+          variant="outline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(code)
+              setCopied(true)
+            } catch {
+              toast.error("Selecione o código acima e copie manualmente.")
+            }
           }}
         >
-          Guardei o código <ArrowRightIcon />
+          {copied ? <CheckIcon /> : <CopyIcon />}
+          {copied ? "Copiado" : "Copiar código"}
         </Button>
       </div>
-    </div>
+      <Button
+        className={action + " w-full"}
+        onClick={() => {
+          useAccount.setState({ code: undefined })
+          navigate(query.has("cadastro") ? "/aprender" : "/progresso", { replace: true })
+        }}
+      >
+        {query.has("cadastro") ? "Guardei o código, começar aulas" : "Guardei o código"} <ArrowRightIcon />
+      </Button>
+    </AccessFrame>
   )
 }
 
@@ -376,6 +427,7 @@ export function AccountPage() {
   const { user, code } = useAccount()
   const [query] = useSearchParams()
   useLayoutEffect(() => {
+    window.scrollTo(0, 0)
     document.querySelector("main")?.scrollTo(0, 0)
   }, [user, code, query])
   if (staticSite) return <Navigate to="/progresso" replace />

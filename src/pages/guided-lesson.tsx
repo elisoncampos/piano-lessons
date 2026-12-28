@@ -33,7 +33,7 @@ function Predict({ unit, begin }: { unit: Foundation; begin: () => void }) {
   return (
     <div className="page-enter mx-auto flex min-h-full max-w-3xl flex-col gap-5 px-4 py-4 sm:py-6">
       <Link
-        to={reading ? "/partitura" : "/"}
+        to={reading ? "/partitura" : "/aprender"}
         className="flex items-center gap-2 self-start text-sm text-muted-foreground"
       >
         <ArrowLeftIcon className="size-4" /> {reading ? "Leitura de partitura" : "Aulas guiadas"}
@@ -135,7 +135,7 @@ export default function GuidedLesson({
   const profile =
     useTeacher((s) => s.profiles[goalKey(course.goal)]) ?? emptyProfile(course.goal, course.title)
   const step = unit.steps[round]
-  const home = reading ? "/partitura" : "/"
+  const home = reading ? "/partitura" : "/aprender"
   useLayoutEffect(() => {
     document.querySelector("main")?.scrollTo(0, 0)
   }, [round, run.take])

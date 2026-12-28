@@ -57,7 +57,7 @@ function client(api: ReturnType<typeof createApi>) {
   }
 }
 
-describe("contas do Tônica", () => {
+describe("contas da Diatônica", () => {
   it("isola contas, valida a origem, recusa escritas desatualizadas e aceita reenvio idempotente", async () => {
     const api = createApi(":memory:", origin)
     const call = client(api)

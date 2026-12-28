@@ -9,6 +9,7 @@ import { FreePlayPage } from "@/pages/free-play"
 import { ReadingPage } from "@/pages/reading"
 import { studyLink } from "@/lib/teacher/navigation"
 import { useTeacher } from "@/store/teacher"
+import { LandingPage } from "@/pages/landing"
 import { LearnPage } from "@/pages/learn"
 import { LessonPage } from "@/pages/lessons"
 import { PracticePage } from "@/pages/practice"
@@ -28,7 +29,7 @@ function PracticeArea({ children }: { children: ReactNode }) {
 }
 function LegacyTeacher() {
   const goal = useTeacher((s) => s.goal)
-  return <Navigate to={goal ? studyLink(goal) : "/"} replace />
+  return <Navigate to={goal ? studyLink(goal) : "/aprender"} replace />
 }
 
 function LegacyLesson() {
@@ -41,7 +42,8 @@ const router = createBrowserRouter([
     path: "/",
     element: <AppShell />,
     children: [
-      { index: true, element: <LearnPage /> },
+      { index: true, element: <LandingPage /> },
+      { path: "aprender", element: <LearnPage /> },
       {
         path: "nivel",
         hydrateFallbackElement: <div className="p-8 text-center">Preparando o teste…</div>,
@@ -79,7 +81,7 @@ const router = createBrowserRouter([
       { path: "treino", element: <PracticePage /> },
       { path: "professor", element: <LegacyTeacher /> },
       { path: "partitura", element: <ReadingPage /> },
-      { path: "trilha", element: <Navigate to="/" replace /> },
+      { path: "trilha", element: <Navigate to="/aprender" replace /> },
       { path: "trilha/:id", element: <LegacyLesson /> },
     ],
   },

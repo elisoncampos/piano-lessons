@@ -59,7 +59,7 @@ const medals = [
   GraduationCapIcon,
   TrophyIcon,
 ]
-const links = { lesson: "/", song: "/musicas", scale: "/escalas", chord: "/acordes", quiz: "/treino" }
+const links = { lesson: "/aprender", song: "/musicas", scale: "/escalas", chord: "/acordes", quiz: "/treino" }
 const fmt = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Date(day + "T12:00:00").toLocaleDateString("pt-BR", options).replace(".", "")
 const short = (day: string) => fmt(day, { day: "numeric", month: "short" })
@@ -350,7 +350,7 @@ export function ProgressPage() {
             </p>
             <p className="font-semibold">{next?.title ?? "Hora de explorar novas músicas"}</p>
           </div>
-          <Link to="/" className="mr-2 flex items-center gap-2 text-sm font-medium hover:underline">
+          <Link to="/aprender" className="mr-2 flex items-center gap-2 text-sm font-medium hover:underline">
             <GraduationCapIcon className="size-5" />
             Meu plano
           </Link>

@@ -18,5 +18,5 @@ const server = createServer((req, res) => {
 })
 server.on("close", api.close)
 server.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? "127.0.0.1", () => {
-  console.log("Tônica em " + (origin ?? "http://127.0.0.1:" + (process.env.PORT ?? 3000)))
+  console.log("Diatônica em " + (origin ?? "http://127.0.0.1:" + (process.env.PORT ?? 3000)))
 })

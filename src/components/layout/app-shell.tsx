@@ -1,7 +1,7 @@
 import { ChartNoAxesCombinedIcon, CloudAlertIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useEffect, type MouseEvent } from "react"
 import { flushSync } from "react-dom"
-import { NavLink, Outlet, useLocation } from "react-router"
+import { Link, NavLink, Outlet, useLocation } from "react-router"
 
 import { staticSite, useAccount } from "@/store/account"
 import { useJournal } from "@/store/journal"
@@ -16,11 +16,12 @@ import { useComputerKeyboard } from "@/hooks/use-computer-keyboard"
 import { cn } from "@/lib/utils"
 import { synth } from "@/lib/audio/synth"
 import { connectMidi } from "@/lib/midi/midi"
+import { Brand } from "./brand"
 import { MidiStatus } from "./midi-status"
 import { SettingsPanel } from "./settings-panel"
 
 const NAV = [
-  { to: "/", label: "Aprender", end: true },
+  { to: "/aprender", label: "Aprender", end: true },
   { to: "/partitura", label: "Partitura" },
   { to: "/musicas", label: "Músicas" },
   { to: "/acordes", label: "Técnica" },
@@ -34,27 +35,7 @@ const technique = [
 function navIndex(path: string) {
   if (path.startsWith("/licao/ler-")) return 1
   if (technique.some(([to]) => path === to)) return 3
-  return NAV.findIndex((n) => n.to !== "/" && path.startsWith(n.to))
-}
-function Logo() {
-  return (
-    <div className="flex items-center gap-2">
-      <svg viewBox="0 0 28 20" className="h-5 w-7" aria-hidden>
-        <rect
-          x="0.5"
-          y="0.5"
-          width="27"
-          height="19"
-          rx="3"
-          className="fill-background stroke-foreground/70"
-        />
-        <rect x="5" y="0.5" width="4" height="11" rx="1" className="fill-foreground" />
-        <rect x="12" y="0.5" width="4" height="11" rx="1" className="fill-amber-500" />
-        <rect x="19" y="0.5" width="4" height="11" rx="1" className="fill-foreground" />
-      </svg>
-      <span className="text-base font-semibold tracking-tight">Tônica</span>
-    </div>
-  )
+  return NAV.findIndex((n) => path.startsWith(n.to))
 }
 
 function ThemeToggle() {
@@ -161,17 +142,27 @@ function Instruments() {
 }
 
 export function AppShell() {
-  const { pathname } = useLocation()
+  const pathname = useLocation().pathname.replace(/\/+$/, "") || "/"
   const here = navIndex(pathname)
   const active = pathname.startsWith("/licao/") || pathname === "/nivel" ? Math.max(0, here) : here
   const accountPage = pathname === "/conta" || pathname === "/progresso"
-  const { status, message } = useAccount()
+  const { status, message, user, code } = useAccount()
+  if (pathname === "/" || (pathname === "/conta" && (!user || code))) {
+    return (
+      <TooltipProvider>
+        <Outlet />
+        <Toaster position="top-center" />
+      </TooltipProvider>
+    )
+  }
   return (
     <TooltipProvider>
       <div className="flex h-svh flex-col">
         {/* named so it holds still while the screen under it changes (songs ⇄ song) */}
         <header className="flex shrink-0 flex-wrap items-center gap-x-1 border-b px-2 [view-transition-name:app-header] sm:gap-x-3 sm:px-4">
-          <Logo />
+          <Link to="/" className="shrink-0">
+            <Brand className="w-24 min-[400px]:w-28 sm:w-[128px]" />
+          </Link>
           <nav className="order-last -mb-px flex h-11 w-full min-w-0 items-stretch justify-between gap-0.5 overflow-x-auto sm:justify-start sm:gap-1 lg:order-none lg:h-14 lg:w-auto lg:flex-1">
             {NAV.map((n, i) => (
               <NavLink

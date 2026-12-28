@@ -658,7 +658,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   return (
     <div className="flex h-full flex-col">
       <header className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-4 px-6 pt-4">
-        <Button variant="ghost" size="icon-lg" nativeButton={false} render={<Link to="/" />} aria-label="Sair da lição">
+        <Button variant="ghost" size="icon-lg" nativeButton={false} render={<Link to="/aprender" />} aria-label="Sair da lição">
           <XIcon className="size-5" />
         </Button>
         <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
@@ -751,7 +751,7 @@ function Finished({ lesson, onRestart }: { lesson: Lesson; onRestart: () => void
             Tocar livre <ArrowRightIcon data-icon="inline-end" />
           </Button>
         )}
-        <Button variant="outline" size="xl" nativeButton={false} render={<Link to="/" />}>
+        <Button variant="outline" size="xl" nativeButton={false} render={<Link to="/aprender" />}>
           Ver meu plano
         </Button>
         <Button variant="ghost" size="xl" onClick={onRestart}>
@@ -769,7 +769,7 @@ export function LessonPage() {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-start gap-4 px-6 py-16">
         <h1 className="text-3xl font-semibold">Não achei essa lição.</h1>
-        <Button size="xl" nativeButton={false} render={<Link to="/" />}>
+        <Button size="xl" nativeButton={false} render={<Link to="/aprender" />}>
           Ver as lições
         </Button>
       </div>
