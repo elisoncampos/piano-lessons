@@ -68,7 +68,7 @@ export function useSongGame({ notes, hands, mode, bpm, meter, speed, metronome, 
         finger: l.tone === "done" ? undefined : l.finger,
       }
     const judge = game.keyJudge()
-    return { marks, judgePcs: judge ? judge.pcs : null, judgeMidis: judge?.midis ?? null }
+    return { marks, tutor: game.tutorNotes(), judgePcs: judge ? judge.pcs : null, judgeMidis: judge?.midis ?? null }
     // the judge follows the snapshot: status, step, octave and lit keys
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, snap.lit, snap.status, snap.stepIndex, snap.offset, notation])

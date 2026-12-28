@@ -37,6 +37,7 @@ import { pieceLength, type Piece } from "@/lib/music/melody"
 import { useHideDock, useKeyboardDisplay } from "@/store/keyboard-view"
 import { scoreKey, songBest, useSongs } from "@/store/songs"
 import { NoteArt, songHue } from "./note-art"
+import { Coach } from "@/components/teacher/coaching"
 
 const LEVEL = { 1: "Fácil", 2: "Médio", 3: "Desafio" } as const
 const IMPORT = "importar"
@@ -426,6 +427,7 @@ function SongSetup({
         </p>
       )}
 
+      <Coach goal={{kind:"song",id:piece.id,hands}} tip={mode==="listen"?"Ouça a primeira frase e observe a direção das notas.":mode==="wait"?"Siga a próxima nota. Vou esperar você acertar cada tecla.":"Acompanhe o pulso. Reduza o andamento se as notas chegarem cedo demais."}/>
       {/* how to play it */}
       <div className={cn(ENTER, "flex flex-col gap-2 slide-in-from-bottom-3")} style={delay(160)}>
         <h3 className="text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase">Modo</h3>
@@ -563,9 +565,10 @@ function SongSetup({
             onClick={start}
             className="h-14 flex-1 animate-breathe bg-amber-400 text-lg font-bold text-amber-950 shadow-[0_0_32px_-8px_rgba(251,191,36,0.8)] hover:-translate-y-0.5 hover:bg-amber-300 active:scale-[0.98]"
           >
-            <PlayIcon data-icon="inline-start" className="fill-current" /> Jogar
+            <PlayIcon data-icon="inline-start" className="fill-current" /> {mode==="listen"?"Ouvir":"Tocar"}
             <Kbd className="ml-1 bg-amber-950/15 text-amber-950 max-md:hidden">Enter</Kbd>
           </Button>
+
           <Button
             variant="outline"
             size="xl"

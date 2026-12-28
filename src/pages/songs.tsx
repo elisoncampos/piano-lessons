@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 
 import { GameStage } from "@/components/game/game-stage"
@@ -45,6 +45,9 @@ function SongPlay({ piece }: { piece: Piece }) {
   const location = useLocation()
   // straight in after "Jogar"; opened from a link or a reload, it waits for the play button (and a click for audio)
   const [autostart, setAutostart] = useState(() => Boolean((location.state as { autostart?: boolean } | null)?.autostart))
+  // Only this visit to this piece. Keep the overlay across a restart or a mode change.
+  const [sheet, setSheet] = useState(false)
+  const toggleSheet = useCallback(() => setSheet((shown) => !shown), [])
   const [lo, hi] = focusRangeFor(notes)
   useFocusKeyboard(lo, hi)
 
@@ -53,6 +56,8 @@ function SongPlay({ piece }: { piece: Piece }) {
       <GameStage
         key={`${hands}-${mode}`}
         piece={piece}
+        sheet={sheet}
+        onToggleSheet={toggleSheet}
         notes={notes}
         hands={hands}
         mode={mode}

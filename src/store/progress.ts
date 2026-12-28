@@ -1,12 +1,19 @@
+import type { Position } from "@/lib/teacher/path"
+import { completed } from "./journal"
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { createJSONStorage, persist } from "zustand/middleware"
+import { guestStorage } from "./guest"
 
 interface ProgressState {
+  positions: Record<string, Position>
+  entry?: string
+  place: (entry: string) => void
+  savePosition: (id: string, step: number, guided?: boolean) => void
   lessonsDone: Record<string, number>
   bestStreak: Record<string, number>
   /** scale study: "rootPc:scaleId" → step id → when it was done */
   scaleSteps: Record<string, Record<string, number>>
-  markLesson: (id: string) => void
+  markLesson: (id: string, title?: string) => void
   markScaleStep: (scale: string, step: string) => void
   resetLesson: (id: string) => void
   recordStreak: (mode: string, streak: number) => void
@@ -16,10 +23,26 @@ export const useProgress = create<ProgressState>()(
   persist(
     (set) => ({
       lessonsDone: {},
+      positions: {},
+      place: (entry) => set({ entry }),
+      savePosition: (id, step, guided) =>
+        set((s) => {
+          const positions = { ...s.positions }
+          if (step === 0 && !guided) delete positions[id]
+          else positions[id] = { step, at: Date.now(), guided }
+          return { positions }
+        }),
       bestStreak: {},
       scaleSteps: {},
-      markLesson: (id) =>
-        set((s) => ({ lessonsDone: { ...s.lessonsDone, [id]: Date.now() } })),
+      markLesson: (id, title = id) => {
+        const at = Date.now()
+        set((s) => {
+          const positions = { ...s.positions }
+          delete positions[id]
+          return { positions, lessonsDone: { ...s.lessonsDone, [id]: at } }
+        })
+        completed({ kind: "lesson", title, lesson: id, at })
+      },
       markScaleStep: (scale, step) =>
         set((s) =>
           s.scaleSteps[scale]?.[step]
@@ -34,11 +57,9 @@ export const useProgress = create<ProgressState>()(
         }),
       recordStreak: (mode, streak) =>
         set((s) =>
-          streak > (s.bestStreak[mode] ?? 0)
-            ? { bestStreak: { ...s.bestStreak, [mode]: streak } }
-            : s
+          streak > (s.bestStreak[mode] ?? 0) ? { bestStreak: { ...s.bestStreak, [mode]: streak } } : s
         ),
     }),
-    { name: "tonica-progress", version: 1 }
+    { storage: createJSONStorage(() => guestStorage), name: "tonica-progress", version: 1 }
   )
 )

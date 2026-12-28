@@ -41,7 +41,7 @@ export function SettingsPanel() {
           </Button>
         }
       />
-      <PopoverContent align="end" className="w-[22rem] gap-3">
+      <PopoverContent align="end" className="max-h-[80svh] w-[22rem] gap-3 overflow-y-auto">
         <PopoverHeader>
           <PopoverTitle>Configurações</PopoverTitle>
         </PopoverHeader>
@@ -82,6 +82,13 @@ export function SettingsPanel() {
               { value: "c", label: "Só Dó" },
               { value: "all", label: "Todas" },
             ]}
+          />
+        </Row>
+        <Row label="Tutor 3D" hint="Mostra a posição dos dedos sobre as teclas">
+          <Switch
+            aria-label="Tutor 3D"
+            checked={s.handTutor}
+            onCheckedChange={(handTutor) => s.set({ handTutor })}
           />
         </Row>
         <Row label="Altura do teclado">

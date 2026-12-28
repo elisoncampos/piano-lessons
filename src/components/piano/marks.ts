@@ -1,5 +1,6 @@
 import type { BuiltChord } from "@/lib/music/chords"
-import { chordHands } from "@/lib/music/fingering"
+import type { Hand } from "@/lib/music/fingering"
+import { chordTutor } from "@/lib/music/tutor"
 import { formatNote, mod12, type Notation } from "@/lib/music/notes"
 import type { BuiltScale } from "@/lib/music/scales"
 import type { Marks, MarkTone } from "@/store/keyboard-view"
@@ -61,12 +62,8 @@ export function chordMarks(
 }
 
 /** Finger numbers keyed by MIDI note (one hand if it fits, else bass in the left hand). */
-export function fingersByNote(notes: number[]) {
-  const plan = chordHands(notes)
-  const out: Record<number, number> = {}
-  plan.left?.notes.forEach((m, i) => (out[m] = plan.left!.fingers[i]))
-  plan.right?.notes.forEach((m, i) => (out[m] = plan.right!.fingers[i]))
-  return out
+export function fingersByNote(notes: number[], hand: Hand = "right"): Record<number, number> {
+  return Object.fromEntries(chordTutor(notes, hand).map((n) => [n.midi, n.finger]))
 }
 
 /** pc → spelled label, so held keys show contextual names (B♭ instead of A♯). */

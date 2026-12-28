@@ -23,6 +23,7 @@ export interface Settings {
   keyboardSize: KeyboardSize
   keyLabels: KeyLabels
   dockHeight: DockHeight
+  handTutor: boolean
   /** plays sound for mouse / computer keyboard */
   sound: boolean
   /** also plays sound for MIDI notes (useful for controllers without speakers) */
@@ -42,6 +43,7 @@ export const useSettings = create<Settings>()(
       keyboardSize: 61,
       keyLabels: "c",
       dockHeight: "md",
+      handTutor: true,
       sound: true,
       midiEcho: false,
       volume: 0.7,

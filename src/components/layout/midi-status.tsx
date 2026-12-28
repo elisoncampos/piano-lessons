@@ -55,7 +55,7 @@ export function MidiStatus() {
         disabled={status === "requesting"}
       >
         <PlugIcon data-icon="inline-start" />
-        {status === "requesting" ? "Conectando…" : "Conectar MIDI"}
+        <span className="max-[530px]:sr-only">{status === "requesting" ? "Conectando…" : "Conectar MIDI"}</span>
       </Button>
     )
   }
@@ -85,13 +85,13 @@ export function MidiStatus() {
     <Popover>
       <PopoverTrigger
         render={
-          <Button variant="outline" size="sm" className="max-w-52">
+          <Button variant="outline" size="sm" className="max-w-52" aria-label={"Teclado MIDI · " + label}>
             {status === "ready" ? (
               <ActivityLight on={connected.length > 0} />
             ) : (
               <span className="size-2 rounded-full bg-rose-500" />
             )}
-            <span className="truncate">{label}</span>
+            <span className="truncate max-[530px]:sr-only">{label}</span>
           </Button>
         }
       />

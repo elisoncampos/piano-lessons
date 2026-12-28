@@ -9,6 +9,7 @@ import {
   mod12,
   neutralSpelling,
   type Notation,
+  type Hand,
 } from "@/lib/music"
 
 interface HandGuideProps {
@@ -18,10 +19,11 @@ interface HandGuideProps {
   spelling?: Record<number, string>
   notation: Notation
   className?: string
+  hand?: Hand
 }
 
 /** "Mão direita: C com o polegar (1), E com o médio (3) e G com o mindinho (5)." */
-export function HandGuide({ notes, spelling, notation, className }: HandGuideProps) {
+export function HandGuide({ notes, spelling, notation, className, hand }: HandGuideProps) {
   const name = (m: number) => spelling?.[mod12(m)] ?? formatNote(neutralSpelling(m), notation)
   const plan = chordHands(notes)
   const lines: { hand: string; text: string; muted?: boolean }[] = []
@@ -30,9 +32,9 @@ export function HandGuide({ notes, spelling, notation, className }: HandGuidePro
     lines.push({ hand: "Mão esquerda", text: fingerSentence(plan.left.notes.map(name), plan.left.fingers) })
     lines.push({ hand: "Mão direita", text: fingerSentence(plan.right.notes.map(name), plan.right.fingers) })
   } else if (plan.right) {
-    lines.push({ hand: "Mão direita", text: fingerSentence(plan.right.notes.map(name), plan.right.fingers) })
+    if (hand !== "left") lines.push({ hand: "Mão direita", text: fingerSentence(plan.right.notes.map(name), plan.right.fingers) })
     const lh = chordFingering(notes, "left")
-    if (lh) lines.push({ hand: "Mão esquerda", text: fingerSentence(notes.map(name), lh), muted: true })
+    if (lh && hand !== "right") lines.push({ hand: "Mão esquerda", text: fingerSentence(notes.map(name), lh), muted: !hand })
   }
   if (!lines.length) return null
 

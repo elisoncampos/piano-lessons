@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { isChordMatch } from "@/lib/music/detect"
 import { mod12 } from "@/lib/music/notes"
+import { observe, type Observation } from "@/lib/teacher/assessment"
 import { onNote, useInput } from "@/store/input"
 
 export type ChordJudgeStatus = "idle" | "partial" | "wrong" | "inversion" | "correct"
@@ -84,7 +85,7 @@ interface SequenceJudgeOptions {
   enabled: boolean
   /** change it to restart the run */
   resetKey: string
-  onComplete?: (errors: number) => void
+  onComplete?: (errors: number, trace: Observation[], firstMidi: number) => void
 }
 
 interface SequenceState {
@@ -96,6 +97,7 @@ interface SequenceState {
   wrongAt: number
   /** when each note of the run was hit (performance.now), for evenness */
   times: number[]
+  trace: Observation[]
 }
 
 const initialSeq = (): SequenceState => ({
@@ -106,6 +108,7 @@ const initialSeq = (): SequenceState => ({
   wrongMidi: null,
   wrongAt: 0,
   times: [],
+  trace: [],
 })
 
 /** Follows a melodic run (scale) note by note. Its first note, played in any octave, anchors it. */
@@ -128,30 +131,22 @@ export function useSequenceJudge({ rootPc, run, enabled, resetKey, onComplete }:
       if (e.type !== "on") return
       const s = st.current
       if (s.done) return
-      if (s.anchor == null) {
-        if (mod12(e.midi) === mod12(rootPc + run[0])) {
-          s.anchor = e.midi - run[0]
-          s.index = 1
-          s.times = [performance.now()]
-        } else {
-          s.errors++
-          s.wrongMidi = e.midi
-          s.wrongAt = performance.now()
+      const hit = s.anchor == null
+        ? mod12(e.midi) === mod12(rootPc + run[0])
+        : e.midi === s.anchor + run[s.index]
+      observe(s.trace, s.index, e.time, hit ? null : e.midi)
+      if (hit) {
+        s.anchor ??= e.midi - run[0]
+        s.index++
+        s.times = [...s.times, e.time]
+        if (s.index >= run.length) {
+          s.done = true
+          done.current?.(s.errors, s.trace, s.anchor + run[0])
         }
       } else {
-        const expected = s.anchor + run[s.index]
-        if (e.midi === expected) {
-          s.index++
-          s.times = [...s.times, performance.now()]
-          if (s.index >= run.length) {
-            s.done = true
-            done.current?.(s.errors)
-          }
-        } else {
-          s.errors++
-          s.wrongMidi = e.midi
-          s.wrongAt = performance.now()
-        }
+        s.errors++
+        s.wrongMidi = e.midi
+        s.wrongAt = e.time
       }
       st.current = { ...s }
       setSnap(st.current)

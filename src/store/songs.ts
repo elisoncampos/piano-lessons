@@ -1,5 +1,6 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { createJSONStorage, persist } from "zustand/middleware"
+import { guestStorage } from "./guest"
 
 import type { GameMode, Grade } from "@/lib/game/song-game"
 import { withFingers } from "@/lib/music/auto-fingering"
@@ -108,6 +109,7 @@ export const useSongs = create<SongsState>()(
       setLastSong: (id) => set({ lastSong: id }),
     }),
     {
+      storage: createJSONStorage(() => guestStorage),
       name: "tonica-songs",
       version: 2,
       migrate: migrateSongs,

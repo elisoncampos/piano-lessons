@@ -174,17 +174,19 @@ export interface HandPlan {
 }
 
 /**
- * How to play a chord voicing: one hand if it fits, otherwise the bass in the
- * left hand (pinky) and the rest in the right.
+ * Prefer one hand, then a left-hand bass. In extended inversions move
+ * additional low notes to the left until both hands fit within an octave.
  */
-export function chordHands(notesIn: number[]): HandPlan {
+export function chordHands(notesIn: number[], hand: Hand = "right"): HandPlan {
   const notes = [...notesIn].sort((a, b) => a - b)
-  const rh = chordFingering(notes, "right")
-  if (rh) return { right: { notes, fingers: rh } }
-  const rest = notes.slice(1)
-  const restFingers = chordFingering(rest, "right") ?? rest.map((_, i) => Math.min(5, i + 1))
-  return {
-    left: { notes: [notes[0]], fingers: [5] },
-    right: { notes: rest, fingers: restFingers },
+  const fingers = chordFingering(notes, hand)
+  if (fingers) return { [hand]: { notes, fingers } }
+  for (let i = 1; i < notes.length; i++) {
+    const left = notes.slice(0, i)
+    const right = notes.slice(i)
+    const lf = left.length === 1 ? [5] : chordFingering(left, "left")
+    const rf = right.length === 1 ? [1] : chordFingering(right, "right")
+    if (lf && rf) return { left: { notes: left, fingers: lf }, right: { notes: right, fingers: rf } }
   }
+  return {}
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type RefObject } from "react"
 
 import { cn } from "@/lib/utils"
 import type { Fx, GameNote, SongGame } from "@/lib/game/song-game"
@@ -55,10 +55,12 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 export function NoteHighway({
   game,
   notation,
+  scoreFrame,
   className,
 }: {
   game: SongGame
   notation: Notation
+  scoreFrame?: RefObject<(() => void) | null>
   className?: string
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -86,8 +88,8 @@ export function NoteHighway({
       const r = canvas.getBoundingClientRect()
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       size = { w: r.width, h: r.height, dpr }
-      canvas.width = Math.round(r.width * dpr)
-      canvas.height = Math.round(r.height * dpr)
+      // Changing the backing size clears the bitmap. Do it in draw so a resize
+      // during the staff animation never leaves a blank frame above the keys.
       remeasure = true
       dirty = true
     }
@@ -108,6 +110,8 @@ export function NoteHighway({
 
     const draw = (now: number) => {
       const { w: W, h: H, dpr } = size
+      if (canvas.width !== Math.round(W * dpr)) canvas.width = Math.round(W * dpr)
+      if (canvas.height !== Math.round(H * dpr)) canvas.height = Math.round(H * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
       if (!W || !H) return
@@ -258,6 +262,7 @@ export function NoteHighway({
       const effects = game.fx.some((f) => now - f.t < FX_MS)
       if (dirty || game.playing || effects || game.pos !== lastPos) {
         draw(now)
+        scoreFrame?.current?.()
         dirty = false
         lastPos = game.pos
       }
@@ -271,11 +276,12 @@ export function NoteHighway({
       mo.disconnect()
       host?.removeEventListener("scroll", onScroll, { capture: true })
     }
-  }, [game, notation])
+  }, [game, notation, scoreFrame])
 
   return (
     <canvas
       ref={canvasRef}
+      data-note-highway=""
       aria-hidden
       className={cn("absolute inset-0 size-full [mask-image:linear-gradient(to_bottom,transparent,black_56px)]", className)}
     />

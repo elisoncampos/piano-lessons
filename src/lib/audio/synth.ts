@@ -202,17 +202,6 @@ class Synth {
     this.sustained.clear()
   }
 
-  /** Plays a list of notes, optionally arpeggiated. */
-  playNotes(notes: number[], opts: { arpeggio?: number; duration?: number } = {}) {
-    const { arpeggio = 0, duration = 1.2 } = opts
-    notes.forEach((n, i) => {
-      window.setTimeout(() => {
-        this.noteOn(n, 0.65)
-        window.setTimeout(() => this.kill(n, 0.25), duration * 1000)
-      }, i * arpeggio * 1000)
-    })
-  }
-
   private kill(midi: number, release: number) {
     const v = this.voices.get(midi)
     if (!v || !this.ctx) return

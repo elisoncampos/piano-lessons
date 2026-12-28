@@ -18,8 +18,6 @@ coverage/
 .vitest/
 
 # ── Segredos e variáveis de ambiente ─────────────────────────
-# (o app roda todo no navegador e não usa nenhuma chave; se um
-# dia usar, ela fica aqui fora)
 .env
 .env.*
 !.env.example
@@ -61,3 +59,8 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Contas locais
+.data/
+*.sqlite*
+*.db*

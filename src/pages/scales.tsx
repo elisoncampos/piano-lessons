@@ -15,6 +15,8 @@ import { ChordSequence } from "@/components/practice/chord-sequence"
 import { MelodyRun } from "@/components/practice/melody-run"
 import { ScaleRun } from "@/components/practice/scale-run"
 import { Button } from "@/components/ui/button"
+import { Coach } from "@/components/teacher/coaching"
+import { TeacherLink } from "@/components/teacher/goal-picker"
 import {
   Select,
   SelectContent,
@@ -25,7 +27,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import { synth } from "@/lib/audio/synth"
 import {
   BLACK_PCS,
   buildScale,
@@ -58,6 +59,9 @@ import {
   type Notation,
   type ScaleType,
 } from "@/lib/music"
+import { useNotePreview, usePiecePlayer } from "@/hooks/use-piece-player"
+import { chordTutor, scaleTutor, suggestedFingers } from "@/lib/music/tutor"
+import { useInput } from "@/store/input"
 import type { Piece } from "@/lib/music/melody"
 import { FOCUS_RANGE, useFocusKeyboard, useKeyboardDisplay, type Marks } from "@/store/keyboard-view"
 import { useProgress } from "@/store/progress"
@@ -184,21 +188,26 @@ interface Study {
 }
 
 /** One octave of the scale on the keyboard, where that hand plays it, with fingers. */
-function useScaleOnKeyboard(study: Study, hand: Hand, withFingers: boolean) {
-  const { scale, up, fingers, nameOf, notation } = study
+function useScaleOnKeyboard(study: Study, hand: Hand, withFingers: boolean, demoIndex?: number) {
+  const { scale, up, nameOf, notation } = study
+  const held = useInput((s) => s.held)
+  const fingers = useMemo(() => suggestedFingers(scale, hand), [scale, hand])
   const view = useMemo(() => {
     const marks: Marks = {}
     const start = handStart(scale.rootPc, hand)
+    const index = demoIndex ?? Math.max(0, up.findIndex((off) => held.includes(start + off)))
+    const tutor = scaleTutor(hand, start, up, fingers, index)
+    if (demoIndex != null && tutor[0]) tutor[0].state = "down"
     up.forEach((off, i) => {
       const m = start + off
       marks[m] = {
-        tone: mod12(m) === scale.rootPc ? "root" : "target",
+        tone: demoIndex === i ? "next" : mod12(m) === scale.rootPc ? "root" : "target",
         label: nameOf(m),
-        finger: withFingers ? fingers[hand]?.[i] : undefined,
+        finger: withFingers ? fingers[i] : undefined,
       }
     })
-    return { marks, judgePcs: null, heldLabels: spellingLabels(scale.notes, notation) }
-  }, [scale, up, fingers, nameOf, notation, hand, withFingers])
+    return { marks, tutor, judgePcs: null, heldLabels: spellingLabels(scale.notes, notation) }
+  }, [scale, up, fingers, nameOf, notation, hand, withFingers, held, demoIndex])
   useKeyboardDisplay(view)
 }
 
@@ -206,12 +215,16 @@ function useScaleOnKeyboard(study: Study, hand: Hand, withFingers: boolean) {
 
 function SoundSlide({ study, onRoot, onType }: { study: Study; onRoot: (pc: number) => void; onType: (id: string) => void }) {
   const { scale, name, notation } = study
-  useScaleOnKeyboard(study, "right", false)
+  const player = usePiecePlayer()
+  const last = study.up.length - 1
+  const beat = player.beat == null ? null : Math.min(2 * last, Math.floor(player.beat))
+  useScaleOnKeyboard(study, "right", false, beat == null ? undefined : last - Math.abs(last - beat))
   const play = () => {
+    if (player.playing) return player.stop()
     const start = handStart(scale.rootPc, "right")
-    synth.playNotes(
-      scaleRun(scale.type, "updown").map((o) => start + o),
-      { arpeggio: 0.25, duration: 0.35 }
+    player.play(
+      scaleRun(scale.type, "updown").map((o, at) => ({ midi: start + o, at, dur: 1.5, hand: "right" })),
+      { bpm: 240, wholeBeats: true }
     )
   }
   return (
@@ -221,7 +234,11 @@ function SoundSlide({ study, onRoot, onType }: { study: Study; onRoot: (pc: numb
         <ScaleTypeSelect value={scale.type.id} onChange={onType} />
       </div>
       <SlideTitle className="text-[clamp(2.5rem,min(13cqh,9cqw),4.5rem)] leading-none">{name}</SlideTitle>
-      <SlideLead>{SCALE_FEEL[scale.type.id]}</SlideLead>
+      <Coach
+        goal={{ kind: "scale", root: scale.rootPc, type: scale.type.id, hands: "right" }}
+        tip={SCALE_FEEL[scale.type.id] + " Ouça e acompanhe as teclas acesas."}
+        action={false}
+      />
       <div className="flex flex-wrap justify-center gap-2">
         {[...scale.notes, scale.notes[0]].map((n, i) => (
           <NoteChip
@@ -234,7 +251,7 @@ function SoundSlide({ study, onRoot, onType }: { study: Study; onRoot: (pc: numb
         ))}
       </div>
       <HotkeyButton hotkey="listen" variant="outline" size="xl" onPress={play}>
-        <Volume2Icon data-icon="inline-start" /> Ouvir
+        <Volume2Icon data-icon="inline-start" /> {player.playing ? "Parar" : "Ouvir"}
       </HotkeyButton>
     </>
   )
@@ -316,8 +333,7 @@ function FingersSlide({ study, hand }: { study: Study; hand: Hand }) {
         </>
       ) : (
         <SlideLead>
-          Essa escala não tem um dedilhado padrão. A regra geral: o polegar evita as teclas pretas e passa por baixo logo
-          depois de uma preta.
+          Essa escala não tem um dedilhado padrão. Os números no teclado são uma sugestão calculada pelo tutor.
         </SlideLead>
       )}
     </>
@@ -337,7 +353,7 @@ function BlocksSlide({ study, hand, onDone }: { study: Study; hand: Hand; onDone
       <SlideLead>
         Toque cada posição de uma vez, como um acorde. Assim a mão aprende onde cada dedo fica antes de tocar nota por nota.
       </SlideLead>
-      <BlockDrill blocks={blocks} nameOf={nameOf} onComplete={onDone} />
+      <BlockDrill hand={hand} blocks={blocks} nameOf={nameOf} onComplete={onDone} />
     </>
   )
 }
@@ -420,8 +436,8 @@ function HandsTogetherSlide({ study, onDone }: { study: Study; onDone: () => voi
   const piece = useMemo<Piece>(() => {
     const run = scaleRun(scale.type, "updown")
     const f = {
-      right: runFingering(scaleFingering(scale.rootPc, scale.type.id, "right"), "updown"),
-      left: runFingering(scaleFingering(scale.rootPc, scale.type.id, "left"), "updown"),
+      right: runFingering(suggestedFingers(scale, "right"), "updown"),
+      left: runFingering(suggestedFingers(scale, "left"), "updown"),
     }
     const r = handStart(scale.rootPc, "right")
     const l = handStart(scale.rootPc, "left")
@@ -521,6 +537,7 @@ const FUNCTION_TEXT: Record<HarmonicFunction, string> = {
 
 function ChordsSlide({ study }: { study: Study }) {
   const { scale, name, notation } = study
+  const { playNotes, preview } = useNotePreview()
   const chordStyle = useSettings((s) => s.chordStyle)
   const harmonySize = useUiPrefs((s) => s.harmonySize)
   const setPrefs = useUiPrefs((s) => s.set)
@@ -538,19 +555,21 @@ function ChordsSlide({ study }: { study: Study }) {
     () =>
       chord && notes
         ? {
+            tutor: chordTutor(notes),
+            preview,
             marks: chordMarks(notes, chord.chord, "note", notation, "target", {}, fingersByNote(notes)),
             judgePcs: null,
             heldLabels: spellingLabels(scale.notes, notation),
           }
         : fallback,
-    [chord, notes, notation, scale, fallback]
+    [chord, notes, notation, scale, fallback, preview]
   )
   useKeyboardDisplay(view)
   if (!harmony) return null
 
   const pick = (i: number) => {
     setSelected(i)
-    synth.playNotes(voicing(harmony[i].chord, 0, 60), { duration: 1.4 })
+    playNotes(voicing(harmony[i].chord, 0, 60), { duration: 1.4 })
   }
 
   return (
@@ -806,6 +825,7 @@ export function ScalesPage() {
             )
           })}
         </nav>
+        <TeacherLink goal={{ kind: "scale", root: scale.rootPc, type: scale.type.id, hands: step.chapter === "Fluência" ? hand : h }} compact />
       </header>
 
       <Deck
@@ -817,6 +837,7 @@ export function ScalesPage() {
       >
         {step.id === "som" ? (
           <SoundSlide
+            key={scaleKey}
             study={study}
             onRoot={(pc) => pickScale(pc, scale.type.id)}
             onType={(id) => pickScale(scale.rootPc, id)}
@@ -856,13 +877,13 @@ export function ScalesPage() {
         )}
       </Deck>
 
-      <footer className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-3 px-6 pt-1 pb-4">
-        <Button variant="ghost" size="xl" onClick={() => go(i - 1)} className={cn(i === 0 && "invisible")}>
+      <footer className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2 px-2 pt-1 pb-4 sm:gap-3 sm:px-6">
+        <Button variant="ghost" size="xl" onClick={() => go(i - 1)} className={cn("max-sm:px-2",i === 0 && "invisible max-sm:hidden")}>
           <ArrowLeftIcon data-icon="inline-start" /> Voltar
         </Button>
         {next && (
           // Enter moves on too, so the hands can stay on the keyboard
-          <HotkeyButton hotkey="next" size="xl" onPress={() => go(i + 1)} className="min-w-0">
+          <HotkeyButton hotkey="next" size="xl" onPress={() => go(i + 1)} className="min-w-0 max-sm:mx-auto max-sm:px-2 max-sm:[&_kbd]:hidden">
             <span className="truncate">{i === 0 ? "Começar a estudar" : `Próximo: ${next.label}`}</span>
             <ArrowRightIcon data-icon="inline-end" />
           </HotkeyButton>

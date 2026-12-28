@@ -33,6 +33,26 @@ function game(mode: GameMode, hands: "right" | "left" | "both" = "right") {
 const at = (g: SongGame, beat: number) => (beat - g.startPos) * 1000
 
 describe("song game", () => {
+  it("keeps corrections and pauses on the correct step and drops abandoned takes", () => {
+    const { g } = game("wait")
+    g.play(0)
+    g.press(61, 100)
+    g.press(60, 280)
+    g.pause()
+    expect(g.observations).toEqual([{ misses: 1, first: 280, last: 280, wrong: 61, interrupted: true }])
+    g.restart()
+    expect(g.observations).toHaveLength(0)
+  })
+
+  it("preserves the original indexes of skipped rhythm notes for review", () => {
+    const { g } = game("rhythm")
+    g.play(0)
+    g.press(62, at(g, 1))
+    g.tick(at(g, 6))
+    expect(g.observations.map(o => o.misses)).toEqual([1, 0, 1, 1])
+    expect(g.observations[1].first).toBe(at(g, 1))
+  })
+
   it("starts with the first notes just above the screen", () => {
     const { g } = game("rhythm")
     expect(g.startPos).toBe(-g.windowBeats)
@@ -189,5 +209,71 @@ describe("song game", () => {
     g.tick(at(g, 0))
     expect(audio.clicks.length).toBeGreaterThan(0)
     expect(audio.clicks.filter((c) => c.accent).length).toBeGreaterThan(0)
+  })
+})
+
+describe("song hand tutor", () => {
+  function start(mode: GameMode, hands: "right" | "both") {
+    const { notes } = piece({
+      id: "tutor", title: "Study", bpm: 60, meter: 4,
+      right: "C4/1:0.25 D4/2:0.25 E4/3", left: "C3/5:2",
+    })
+    const g = new SongGame({ notes, hands, mode, bpm: 60, meter: 4, audio: fakeAudio() })
+    g.play(0)
+    return g
+  }
+
+  it("prepares a thumb pass in playback without lighting the next note early", () => {
+    const { notes } = piece({
+      id: "crossing", title: "Crossing", bpm: 60, meter: 4, right: "E4/3 F4/1 E4/3",
+    })
+    const g = new SongGame({ notes, hands: "right", mode: "listen", bpm: 60, meter: 4, audio: fakeAudio() })
+    g.play(0)
+    g.tick(at(g, 0.2))
+    expect(g.tutorNotes()).toMatchObject([{ midi: 64, state: "down", passTo: { midi: 65, finger: 1 } }])
+    g.tick(at(g, 1.2))
+    expect(g.tutorNotes()).toMatchObject([{ midi: 65, state: "down", passTo: { midi: 64, finger: 3 } }])
+    g.tick(at(g, 2.2))
+    expect(g.tutorNotes()[0].passTo).toBeUndefined()
+  })
+
+  it("ignores previews, follows the chosen octave, and keeps the other hand at rest", () => {
+    const g = start("wait", "both")
+    expect(g.tutorNotes().map((n) => n.midi)).toEqual([48, 60])
+    g.press(72, at(g, 0))
+    expect(g.tutorNotes().filter((n) => !n.state)).toEqual([{ hand: "left", midi: 60, finger: 5 }])
+    g.press(60, at(g, 0))
+    expect(g.tutorNotes()).toEqual([
+      { hand: "right", midi: 74, finger: 2 },
+      { hand: "left", midi: 60, finger: 5, state: "rest" },
+    ])
+  })
+
+  it("only asks for the first onset of a fast run, even with multiple keys lit", () => {
+    const g = start("rhythm", "right")
+    g.tick(at(g, 0))
+    expect(g.getSnapshot().lit.length).toBeGreaterThan(1)
+    expect(g.tutorNotes()).toEqual([{ hand: "right", midi: 60, finger: 1 }])
+    g.press(60, at(g, 0))
+    expect(g.tutorNotes().filter((n) => !n.state).map((n) => n.midi)).toEqual([62])
+  })
+
+  it("prepares both hands on the count-in and accepts the higher C first in rhythm mode", () => {
+    const g = start("rhythm", "both")
+    expect(g.tutorNotes().map((n) => [n.midi, n.state])).toEqual([[48, "rest"], [60, "rest"]])
+    g.tick(at(g, 0))
+    g.press(60, at(g, 0))
+    expect(g.shift).toBe(0)
+    expect(g.tutorNotes()).toContainEqual({ hand: "left", midi: 48, finger: 5, state: undefined })
+    g.press(48, at(g, 0))
+    expect(g.tutorNotes().filter((n) => !n.state).map((n) => n.midi)).toEqual([62])
+  })
+
+  it("shows only the selected hand during playback and clears the pose on finish", () => {
+    const g = start("listen", "right")
+    g.tick(at(g, 0.3))
+    expect(g.tutorNotes()).toEqual([{ hand: "right", midi: 62, finger: 2, state: "down", onset: 0.25 }])
+    g.tick(at(g, 4))
+    expect(g.tutorNotes()).toEqual([])
   })
 })
