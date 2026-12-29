@@ -1,7 +1,7 @@
 import { createServer } from "node:http"
 import { resolve } from "node:path"
 import sirv from "sirv"
-import { createApi } from "./api.ts"
+import { createApi } from "./local.ts"
 
 const origin = process.env.TONICA_ORIGIN
 if (origin && (!origin.startsWith("https://") || new URL(origin).origin !== origin)) {
