@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><rect x="4" y="6" width="24" height="20" rx="2.5" fill="#fafafa"/><rect x="8.5" y="6" width="4" height="11" rx="1" fill="#18181b"/><rect x="14" y="6" width="4" height="11" rx="1" fill="#f59e0b"/><rect x="19.5" y="6" width="4" height="11" rx="1" fill="#18181b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
+  <title>Diatônica</title>
+  <rect width="420" height="420" rx="94" fill="#111217"/>
+  <path transform="translate(55 59) scale(.9)" fill="#FFB400" d="M8 1H76V174Q76 191 93 191H118Q135 191 135 174V1H174V174Q174 191 191 191H215Q232 191 232 174V9C301 31 345 92 345 168C345 263 270 335 173 335H8Q0 335 0 327V9Q0 1 8 1Z"/>
+</svg>

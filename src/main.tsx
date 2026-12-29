@@ -9,7 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx"
 const root = createRoot(document.getElementById("root")!)
 root.render(
   <div className="grid h-svh place-items-center bg-zinc-950 text-zinc-200" role="status">
-    Abrindo o Tônica…
+    Abrindo a Diatônica…
   </div>
 )
 void initialize().then(() =>

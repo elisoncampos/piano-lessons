@@ -75,7 +75,7 @@ export function TeacherPage() {
   const choices = useMemo(
     () => [
       ...saved.map(({ piece }) => ({ piece, source: "Meu MIDI" })),
-      ...SONGS.map(({ piece }) => ({ piece, source: piece.credit ?? "Tônica" })),
+      ...SONGS.map(({ piece }) => ({ piece, source: piece.credit ?? "Diatônica" })),
       ...(library ?? []).map(({ piece, collection }) => ({ piece, source: collection })),
     ],
     [saved, library]
