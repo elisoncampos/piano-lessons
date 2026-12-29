@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { Readable } from "node:stream"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { describe, expect, it } from "vitest"
-import { createApi } from "./api.ts"
+import { createApi } from "./local.ts"
 import { newJournal } from "../shared/journey.ts"
 
 const origin = "https://piano.example.com"
@@ -83,6 +83,52 @@ describe("contas da Diatônica", () => {
       expect((await call("GET session", {}, a.cookie)).body.user).toBeNull()
     } finally {
       api.close()
+    }
+  })
+
+  it("persiste o perfil e mantém apenas uma versão quando duas instâncias salvam juntas", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "diatonica-concurrency-"))
+    const file = join(dir, "accounts.sqlite")
+    const first = createApi(file, origin)
+    const second = createApi(file, origin)
+    try {
+      const a = client(first)
+      const b = client(second)
+      const { id, cookie } = await a("POST register", registration)
+      const profile = await b("PUT profile", { id, name: "Beatriz", target: 60 }, cookie)
+      expect(profile.body).toEqual({ id, name: "Beatriz", target: 60, email: credentials.email })
+      const writes = [a, b].map((call) =>
+        call("PUT progress", { id, revision: 0, mutation: randomUUID(), data }, cookie)
+      )
+      expect((await Promise.all(writes)).map((r) => r.status).sort()).toEqual([200, 409])
+      expect((await a("GET session", {}, cookie)).body).toMatchObject({
+        revision: 1,
+        user: { name: "Beatriz" },
+      })
+      expect((await b("DELETE account", { id, password: credentials.password }, cookie)).status).toBe(200)
+      expect((await a("GET session", {}, cookie)).body.user).toBeNull()
+    } finally {
+      first.close()
+      second.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it("compartilha o limite de recuperação entre instâncias", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "diatonica-limits-"))
+    const file = join(dir, "accounts.sqlite")
+    const first = createApi(file, origin)
+    const second = createApi(file, origin)
+    try {
+      const calls = [client(first), client(second)]
+      const input = { ...credentials, code: "A".repeat(32) }
+      for (let i = 0; i < 10; i++) expect((await calls[i % 2]("POST recover", input)).status).toBe(400)
+      expect((await calls[0]("POST recover", input)).status).toBe(429)
+      expect((await calls[1]("POST recover", { ...input, email: "outra@example.com" })).status).toBe(400)
+    } finally {
+      first.close()
+      second.close()
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 

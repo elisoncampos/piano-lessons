@@ -42,7 +42,21 @@ npm start
 
 `npm start` serve `dist/` e `/api/` em `http://127.0.0.1:3000`. Por padrão, desenvolvimento, preview e produção local usam `.data/tonica.sqlite`. Configure `TONICA_DB` com caminhos distintos para isolar ambientes. A suíte de testes usa bancos descartáveis.
 
-Para hospedar, use uma instância Node com disco persistente fora das pastas públicas e um proxy HTTPS na frente. A configuração estática de `vercel.json` usa `VITE_TONICA_STATIC=1` no build. Nesse ambiente o progresso fica no navegador, a tela Progresso permite exportar uma cópia e o app não solicita credenciais. Para disponibilizar as contas, sirva o build padrão com a API Node na mesma origem. Exemplo de variáveis para o processo Node em um servidor com proxy local:
+### Vercel e Turso
+
+A produção usa `api/[action].ts` na mesma origem do site. A função acessa o banco Turso exclusivo da Diatônica. Aplique `server/tables.sql` ao inicializar um banco vazio. A migração pode ser repetida e preserva tabelas existentes.
+
+Configure apenas no ambiente Production da Vercel e publique uma nova versão.
+
+- `TONICA_ORIGIN` é a origem HTTPS pública, sem barra final.
+- `TURSO_DATABASE_URL` é a URL libSQL do banco.
+- `TURSO_AUTH_TOKEN` é um segredo do servidor. Restrinja a credencial ao banco da aplicação. A API lê, insere, atualiza e exclui registros em `users` e `attempts`, e lê, insere e exclui registros em `sessions`. Para criar tabelas, use a CLI administrativa do Turso.
+
+Mantenha as três variáveis sem prefixo `VITE_`. As prévias da Vercel e as compilações na Vercel sem a configuração completa oferecem apenas o modo visitante. Para uma distribuição estática independente, use `VITE_TONICA_STATIC=1 npm run build`. O progresso fica no navegador e pode ser exportado na tela Progresso.
+
+### Servidor Node com armazenamento local
+
+Também é possível servir o build padrão e a API com uma instância Node, disco persistente fora das pastas públicas e um proxy HTTPS na frente. Para executar com proxy local, configure as variáveis no processo Node.
 
 ```bash
 TONICA_ORIGIN=https://piano.example.com TONICA_DB=/srv/tonica/data/study.sqlite HOST=127.0.0.1 PORT=3000 npm start

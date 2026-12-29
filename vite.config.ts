@@ -2,7 +2,7 @@ import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type PreviewServer, type ViteDevServer } from "vite"
-import { createApi } from "./server/api.ts"
+import { createApi } from "./server/local.ts"
 
 function attach(server: ViteDevServer | PreviewServer) {
   if (process.env.VITEST) return
@@ -11,7 +11,18 @@ function attach(server: ViteDevServer | PreviewServer) {
   server.httpServer?.once("close", api.close)
 }
 
+// Never include database credentials in client code. Previews remain guest-only.
+const cloudAccounts =
+  process.env.VERCEL_ENV === "production" &&
+  process.env.TURSO_DATABASE_URL &&
+  process.env.TURSO_AUTH_TOKEN &&
+  process.env.TONICA_ORIGIN
+
 export default defineConfig({
+  define:
+    process.env.VERCEL_ENV && !cloudAccounts
+      ? { "import.meta.env.VITE_TONICA_STATIC": JSON.stringify("1") }
+      : {},
   plugins: [
     react(),
     tailwindcss(),
