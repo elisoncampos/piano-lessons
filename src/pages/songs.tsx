@@ -1,3 +1,4 @@
+import { useAdmin } from "@/store/account"
 import { useCallback, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 
@@ -6,7 +7,7 @@ import { viewTransitionTo } from "@/lib/motion"
 import { SongSelect } from "@/components/songs/song-select"
 import { Button } from "@/components/ui/button"
 import { useLibrary } from "@/content/library"
-import { SONGS } from "@/content/pieces"
+import { songsFor } from "@/content/pieces"
 import { useSongPractice } from "@/hooks/use-song-practice"
 import { focusRangeFor, type Piece } from "@/lib/music/melody"
 import { useFocusKeyboard } from "@/store/keyboard-view"
@@ -21,6 +22,8 @@ export function SongsPage() {
 export function SongPage() {
   const { id = "" } = useParams()
   const saved = useVisibleSongs().find((x) => x.piece.id === id)
+  const admin = useAdmin()
+  const SONGS = songsFor(admin)
   const library = useLibrary()
   const piece =
     SONGS.find((x) => x.piece.id === id)?.piece ?? library?.find((x) => x.piece.id === id)?.piece ?? saved?.piece

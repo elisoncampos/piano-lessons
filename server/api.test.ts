@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Readable } from "node:stream"
 import type { IncomingMessage, ServerResponse } from "node:http"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { createApi } from "./local.ts"
 import { newJournal } from "../shared/journey.ts"
 
@@ -58,6 +58,29 @@ function client(api: ReturnType<typeof createApi>) {
 }
 
 describe("contas da Diatônica", () => {
+  it("restringe o repertório oculto ao ID autorizado no servidor", async () => {
+    const api = createApi(":memory:", origin)
+    const call = client(api)
+    try {
+      const a = await call("POST register", { ...registration, name: "admin", admin: true })
+      expect(a.status).toBe(200)
+      expect((await call("GET library")).status).toBe(401)
+      expect((await call("GET library", {}, a.cookie)).status).toBe(403)
+      vi.stubEnv("ADMIN_USER_ID", a.id)
+      expect((await call("GET session", {}, a.cookie)).body.user).toMatchObject({ admin: true })
+      const list = await call("GET library", {}, a.cookie)
+      expect(list.status).toBe(200)
+      expect(Array.isArray(list.body) && list.body.length > 0).toBe(true)
+      const profile = await call("PUT profile", { id: a.id, name: "Ana", target: 60 }, a.cookie)
+      expect(profile.body.admin).toBe(true)
+      vi.stubEnv("ADMIN_USER_ID", "outro")
+      expect((await call("GET library", {}, a.cookie)).status).toBe(403)
+    } finally {
+      vi.unstubAllEnvs()
+      api.close()
+    }
+  })
+
   it("isola contas, valida a origem, recusa escritas desatualizadas e aceita reenvio idempotente", async () => {
     const api = createApi(":memory:", origin)
     const call = client(api)

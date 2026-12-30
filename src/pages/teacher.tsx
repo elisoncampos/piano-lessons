@@ -1,3 +1,4 @@
+import { useAdmin } from "@/store/account"
 import { hiddenMusic } from "@/content/visibility"
 import {
   ArrowRightIcon,
@@ -25,7 +26,7 @@ import { Studio } from "@/components/teacher/studio"
 import { dueLabel, feedback, goalLabel, handLabel, windowLabel } from "@/components/teacher/labels"
 import { Button } from "@/components/ui/button"
 import { useLibrary } from "@/content/library"
-import { SONGS } from "@/content/pieces"
+import { songsFor } from "@/content/pieces"
 import { handOptions } from "@/hooks/use-song-practice"
 import { buildCourse, goalKey, phrase, skills, type Skill, type Goal } from "@/lib/teacher/course"
 import {
@@ -51,6 +52,8 @@ const muted = "text-sm text-muted-foreground"
 
 export function TeacherPage() {
   const navigate = useNavigate()
+  const admin = useAdmin()
+  const SONGS = songsFor(admin)
   const library = useLibrary()
   const saved = useVisibleSongs()
   const last = useSongs((s) => s.lastSong)
@@ -58,8 +61,8 @@ export function TeacherPage() {
   const { goal: savedGoal, profiles, choose, newSession } = useTeacher()
   const { pathname, search, hash } = useLocation()
   const chosen = useMemo(
-    () => goalFromLink(pathname, new URLSearchParams(search)) ?? (savedGoal?.kind === "song" && hiddenMusic(savedGoal.id) ? null : savedGoal),
-    [pathname, search, savedGoal]
+    () => goalFromLink(pathname, new URLSearchParams(search)) ?? (!admin && savedGoal?.kind === "song" && hiddenMusic(savedGoal.id) ? null : savedGoal),
+    [pathname, search, savedGoal, admin]
   )
   const { notation, keyboardSize, chordStyle } = useSettings()
   const [picker, setPicker] = useState(false)
@@ -79,7 +82,7 @@ export function TeacherPage() {
       ...SONGS.map(({ piece }) => ({ piece, source: piece.credit ?? "Diatônica" })),
       ...(library ?? []).map(({ piece, collection }) => ({ piece, source: collection })),
     ],
-    [saved, library]
+    [saved, library, SONGS]
   )
   const id = chosen?.kind === "song" ? chosen.id : last
   const piece = choices.find((c) => c.piece.id === id)?.piece
@@ -89,10 +92,10 @@ export function TeacherPage() {
     const options = handOptions(initial.notes)
     const hands = piece && preferred && options.includes(preferred) ? preferred : (options[0] ?? "right")
     return { kind: "song", id: initial.id, hands }
-  }, [chosen, piece, preferred])
+  }, [chosen, piece, preferred, SONGS])
   const course = useMemo(
     () => buildCourse(goal, piece ?? SONGS[0].piece, keyboardRange(keyboardSize), notation, chordStyle),
-    [goal, piece, keyboardSize, notation, chordStyle]
+    [goal, piece, keyboardSize, notation, chordStyle, SONGS]
   )
   useLayoutEffect(() => {
     if (hash === "#trecho" && !run) document.getElementById("trecho")?.scrollIntoView({ block: "center" })
@@ -126,7 +129,7 @@ export function TeacherPage() {
     .filter(
       (p) =>
         p.history.length > 0 &&
-        !hiddenMusic(p.title) &&
+        (admin || !hiddenMusic(p.title)) &&
         goalKey(p.goal) !== key &&
         (p.goal.kind !== "song" || choices.some((c) => p.goal.kind === "song" && c.piece.id === p.goal.id))
     )

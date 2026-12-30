@@ -243,3 +243,4 @@ const repertoire: { piece: Piece; level: 1 | 2 | 3; lesson: string; published?: 
 ]
 
 export const SONGS = repertoire.filter(song => song.published !== false)
+export const songsFor = (admin: boolean) => admin ? repertoire : SONGS

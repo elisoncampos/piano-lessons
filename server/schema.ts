@@ -140,7 +140,7 @@ export const changePassword = identity.extend({ password, current: password })
 export const deletion = identity.extend({ password })
 export const progress = identity.extend({ revision: count, data: snapshot, mutation: z.uuid() })
 export const logout = identity
-export type User = { id: string; name: string; email: string; target: number }
+export type User = { admin?: boolean; id: string; name: string; email: string; target: number }
 export type Session = {
   user: User
   revision: number

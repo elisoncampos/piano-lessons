@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto"
 import type { Client, InStatement, InValue, ResultSet } from "@libsql/client"
 import type { IncomingMessage, ServerResponse } from "node:http"
+import { privateLibrary } from "./private-library.ts"
 import { ZodError } from "zod"
 import * as schema from "./schema.ts"
 import type { Session, User } from "./schema.ts"
@@ -71,9 +72,12 @@ type Row = User & {
   data: string | null
   mutation: string | null
 }
+function isAdmin(id: string) {
+  return !!id && id === process.env.ADMIN_USER_ID
+}
 function account(row: Row): User {
   const { id, name, email, target } = row
-  return { id, name, email, target }
+  return { id, name, email, target, ...(isAdmin(id) ? { admin: true } : {}) }
 }
 function session(row: Row): Session {
   return {
@@ -187,6 +191,12 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       return { ...session(row), code }
     }
     await ready
+    if (path === "GET /api/library") {
+      const user = await current()
+      if (!user) throw unauthorized()
+      if (!isAdmin(user.id)) throw new Problem(403, "Acesso restrito.")
+      return privateLibrary()
+    }
     if (path === "GET /api/session") {
       const user = await current()
       if (!user) return { user: null }
@@ -273,7 +283,7 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
         args: [name, target, id, ...auth()],
       })
       if (!updated.rows.length) throw unauthorized()
-      return updated.rows[0]
+      return account(firstUser(updated)!)
     }
     if (path === "PUT /api/progress") {
       if (!token) throw unauthorized()

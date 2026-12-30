@@ -1,3 +1,4 @@
+import { useAdmin } from "@/store/account"
 import { useMemo } from "react"
 import { hiddenMusic } from "@/content/visibility"
 import { create } from "zustand"
@@ -122,8 +123,9 @@ export const useSongs = create<SongsState>()(
 /** Keep personal files intact when a catalog entry is withdrawn. */
 export function useVisibleSongs() {
   const songs = useSongs(s => s.songs)
-  return useMemo(() => songs.filter(({piece, fileName}) =>
-    !hiddenMusic(piece.id, piece.title, piece.credit, piece.about, fileName)), [songs])
+  const admin = useAdmin()
+  return useMemo(() => admin ? songs : songs.filter(({piece, fileName}) =>
+    !hiddenMusic(piece.id, piece.title, piece.credit, piece.about, fileName)), [songs,admin])
 }
 
 /** The imported file a lesson slot points to, if any. */

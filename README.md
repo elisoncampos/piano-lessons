@@ -121,6 +121,8 @@ O Three.js anima uma cópia local do modelo [generic-hand do WebXR Input Profile
 Organize os arquivos em `midi/Coleção/Música - Arranjador [Fonte].mid`. Só o título é obrigatório.
 Em `midi/catalog.ts`, use `published: false` para ocultar uma coleção ou um arquivo específico pelo caminho relativo à pasta `midi/`. A regra da coleção prevalece. Para peças internas, a mesma flag em `repertoire` de `src/content/pieces.ts` controla a presença no menu de músicas. Reinicie o servidor de desenvolvimento ou publique outra versão para aplicar a alteração. O build ignora arquivos ocultos antes de gerar os recursos do site. As regras de publicação não removem os arquivos do repositório nem apagam o progresso dos alunos.
 
+Defina `ADMIN_USER_ID` no servidor com o ID da conta autorizada e publique novamente. Após o login, essa conta também vê o repertório oculto. A API `GET /api/library` verifica a sessão e o ID a cada consulta. Sem essa variável, ninguém recebe os arquivos ocultos pela API.
+
 O app adivinha as mãos e deixa uma nota por vez em cada mão, como na importação.
 Arquivo MIDI não traz dedilhado, então o app calcula um para cada mão, nessas músicas e nas que você importar: mantém a mão numa posição de cinco dedos enquanto a melodia deixa, passa o polegar nas escalas, tira o polegar das teclas pretas e muda a mão de lugar nas pausas (`src/lib/music/auto-fingering.ts`).
 Os arquivos só são baixados quando a lista de músicas (ou a aula que usa um deles) abre.

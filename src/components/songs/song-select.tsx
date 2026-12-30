@@ -1,3 +1,4 @@
+import { useAdmin } from "@/store/account"
 import { hiddenMusic } from "@/content/visibility"
 import {
   ArrowLeftIcon,
@@ -26,7 +27,7 @@ import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Switch } from "@/components/ui/switch"
 import { useLibrary } from "@/content/library"
-import { SONGS } from "@/content/pieces"
+import { songsFor } from "@/content/pieces"
 import { LESSON_BY_ID } from "@/content/lessons"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { usePiecePlayer } from "@/hooks/use-piece-player"
@@ -76,6 +77,8 @@ const WIDGETS = "input, textarea, select, [role=slider], [role=group], [role=rad
 export function SongSelect() {
   const saved = useVisibleSongs()
   const lastSong = useSongs((s) => s.lastSong)
+  const admin = useAdmin()
+  const SONGS = songsFor(admin)
   const library = useLibrary()
   const [params, setParams] = useSearchParams()
   const wide = useMediaQuery("(min-width: 768px)")
@@ -90,7 +93,7 @@ export function SongSelect() {
       ...(library ?? []).map(({ piece, collection, stars }) => ({ id: piece.id, piece, collection, stars })),
       ...saved.map(({ piece, fileName }) => ({ id: piece.id, piece, fileName, stars: songStars(piece) })),
     ],
-    [saved, library]
+    [saved, library, SONGS]
   )
   const ids = [...entries.map((e) => e.id), IMPORT]
   const asked = params.get("m")
@@ -608,7 +611,7 @@ function ImportSetup({ onBack, onSaved }: { onBack: () => void; onSaved: (id: st
   const [draft, setDraft] = useState<Draft | null>(null)
   const add = useSongs((s) => s.add)
   const player = usePiecePlayer()
-  const unavailable = hiddenMusic(draft?.title)
+  const unavailable = !useAdmin() && hiddenMusic(draft?.title)
   const usable = !unavailable && draft?.roles.some((r) => r !== "off")
   const build = (d: Draft, id: string) =>
     pieceFromMidi(d.data, d.roles, { id, title: d.title || d.fileName, simplify: d.simplify })
