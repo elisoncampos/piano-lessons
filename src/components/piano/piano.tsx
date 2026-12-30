@@ -246,6 +246,7 @@ export function Piano({
                 key={m}
                 data-midi={m}
                 data-guided={guided.has(m) || undefined}
+                data-hand={guided.has(m) ? tutor?.find((note) => note.midi === m)?.hand : undefined}
                 aria-label={midiLabel(m, notation)}
                 className={cn(
                   "absolute top-0 bottom-0 flex items-end justify-center rounded-b-[5px] border-r border-zinc-300 pb-1.5 font-medium text-zinc-500 transition-[background-color,transform,box-shadow] duration-75 first:border-l",
@@ -275,6 +276,7 @@ export function Piano({
                 data-black
                 data-midi={m}
                 data-guided={guided.has(m) || undefined}
+                data-hand={guided.has(m) ? tutor?.find((note) => note.midi === m)?.hand : undefined}
                 aria-label={midiLabel(m, notation)}
                 className={cn(
                   "absolute top-0 z-10 flex items-end justify-center rounded-b-[4px] border border-zinc-950 bg-linear-to-b pb-1 text-[0.8em] font-medium transition-[transform] duration-75",

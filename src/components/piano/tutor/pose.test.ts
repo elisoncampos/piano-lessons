@@ -38,6 +38,37 @@ async function loadRig() {
 }
 
 describe("3D hand placement", () => {
+  it("keeps thumb segments rigid and leaves room to flex on contact and at rest", async () => {
+    const { model, bones } = await loadRig()
+    const segments = [1, 2, 3].map((i) => bones[i].position.distanceTo(bones[i + 1].position))
+    const reach = segments.reduce((sum, length) => sum + length, 0)
+    for (const hand of ["left", "right"] as const) {
+      const chord = chordTutor([60, 64, 67], hand)
+      const thumb = chord.find((n) => n.finger === 1)!
+      for (const notes of [chord, [thumb], [chord.find((n) => n.finger === 3)!]]) {
+        const motion = new FingerMotion()
+        motion.update({ ...layout, notes, held: notes.map((n) => n.midi) }, 0)
+        const rest = handPose(hand, notes, [], layout)!
+        for (const time of [0, 45, 155]) {
+          const pose = applyTouches(rest, rest, motion.sample(time).touches, layout.keyW)
+          model.update(pose, layout.keyW, layout.height)
+          segments.forEach((length, i) => {
+            expect(bones[i + 1].position.distanceTo(bones[i + 2].position)).toBeCloseTo(length, 6)
+          })
+          const extension = bones[1].position.distanceTo(bones[4].position) / reach
+          expect(extension).toBeLessThan(0.92)
+          if (notes.includes(thumb)) {
+            expect(bones[4].getWorldPosition(new Vector3()).x).toBeCloseTo(
+              layout.centers.get(thumb.midi)! * layout.keyW,
+              1
+            )
+          }
+        }
+      }
+    }
+    model.dispose()
+  })
+
   it("folds the thumb under a planted finger without shrinking the hand", async () => {
     const { model, bones } = await loadRig()
     const run = [0, 2, 4, 5, 7, 9, 11, 12]
@@ -92,7 +123,11 @@ describe("3D hand placement", () => {
       const motion = new FingerMotion()
       motion.update({ ...layout, notes, held: [note.midi] }, 0)
       const rest = handPose("right", notes, [], layout)!
-      model.update(applyTouches(rest, rest, motion.sample(150).touches, layout.keyW), layout.keyW, layout.height)
+      model.update(
+        applyTouches(rest, rest, motion.sample(150).touches, layout.keyW),
+        layout.keyW,
+        layout.height
+      )
       expect(bones[note.finger * 5 - 1].getWorldPosition(new Vector3()).x).toBeCloseTo(
         layout.centers.get(note.midi)! * layout.keyW,
         1

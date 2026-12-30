@@ -19,6 +19,7 @@ interface Props {
   frameRef?: RefObject<(() => void) | null>
   roll: boolean
   firstBar?: number
+  light?: boolean
   className?: string
 }
 
@@ -33,6 +34,7 @@ export function ScoreRoll({
   frameRef,
   roll,
   firstBar = 0,
+  light = false,
   className,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -98,8 +100,8 @@ export function ScoreRoll({
       const rail = Math.max(58, gap * 5)
       const top = mid(hands[0]) - 2 * gap
       const bottom = mid(hands[hands.length - 1]) + 2 * gap
-      const ink = "#e0e7f5"
-      const bg = "#111728"
+      const ink = (light ? "#202331" : "#e0e7f5")
+      const bg = (light ? "#ffffff" : "#111728")
       const color = (i: number, at: number, dur: number) => {
         const note = game?.notes[i]
         if (note?.result === "miss") return "#fb7185"
@@ -109,27 +111,27 @@ export function ScoreRoll({
           (!game && active !== "both" && notes[i].hand !== active)
         )
           return at + dur <= pos ? "#4c5670" : "#8391ab"
-        if (pos >= at - 0.002 && pos < at + dur - 0.002) return "#ffcc54"
+        if (pos >= at - 0.002 && pos < at + dur - 0.002) return (light ? "#b45309" : "#ffcc54")
         if (at + dur <= pos) return "#64748b"
-        return notes[i].hand === "right" ? "#78d4ff" : "#ffab72"
+        return notes[i].hand === "right" ? (light ? "#2374ac" : "#78d4ff") : (light ? "#ae5224" : "#ffab72")
       }
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, w, h)
       ctx.textBaseline = "alphabetic"
       ctx.textAlign = "center"
       if (roll) {
-        ctx.fillStyle = "#0b1020"
+        ctx.fillStyle = (light ? "#f8fafc" : "#0b1020")
         ctx.fillRect(0, staffHeight, w, h - staffHeight)
       }
       const rh = Math.min(24, (h - staffHeight - 8) / Math.max(6, high - low + 1))
       const ry = (m: number) => staffHeight + (h - staffHeight) / 2 + ((high + low - 2 * m) * rh) / 2
-      if (roll) for (let m = low; m <= high; m++) line(rail, ry(m) + rh / 2, w, ry(m) + rh / 2, "#182034")
+      if (roll) for (let m = low; m <= high; m++) line(rail, ry(m) + rh / 2, w, ry(m) + rh / 2, (light ? "#e7ebf1" : "#182034"))
       ctx.save()
       ctx.beginPath()
       ctx.rect(rail, 0, w - rail, h)
       ctx.clip()
       for (let b = Math.max(0, Math.floor(left)); b <= Math.min(end + 0.01, right + 1); b++) {
-        if (roll) line(x(b), staffHeight, x(b), h, "#222c45")
+        if (roll) line(x(b), staffHeight, x(b), h, (light ? "#e7ebf1" : "#222c45"))
       }
       for (
         let b = Math.max(0, Math.floor(left / meter));
@@ -138,7 +140,7 @@ export function ScoreRoll({
       ) {
         const bx = x(b * meter) - gap * 1.7
         line(bx, top, bx, bottom, "#8591ac")
-        if (roll) line(x(b * meter), staffHeight, x(b * meter), h, "#39445e")
+        if (roll) line(x(b * meter), staffHeight, x(b * meter), h, (light ? "#d5dbe4" : "#39445e"))
         if (b * meter < end) text(String(firstBar + b + 1), bx + 6, 14, "#99a8c4", "11px system-ui")
       }
       for (const hand of hands)
@@ -161,7 +163,7 @@ export function ScoreRoll({
               shift ? midiLabel(n.midi + shift, notation) : labels[i],
               x(n.at) + width / 2,
               y + 4,
-              "#071222",
+              (light ? "#ffffff" : "#071222"),
               "bold 11px system-ui"
             )
         }
@@ -176,7 +178,7 @@ export function ScoreRoll({
             String.fromCodePoint(0xe4e5 - Math.log2(base)),
             cx,
             center - (base >= 4 ? gap : 0),
-            "#bec9db",
+            (light ? "#556071" : "#bec9db"),
             font
           )
           if (dot) text("\uE1E7", cx + gap, center - gap / 2, ink, font)
@@ -244,7 +246,7 @@ export function ScoreRoll({
         }
       }
       if (roll)
-        text("ROLL", rail / 2, staffHeight + (h - staffHeight) / 2 + 4, "#94a3b8", "bold 10px system-ui")
+        text("ROLL", rail / 2, staffHeight + (h - staffHeight) / 2 + 4, (light ? "#58657b" : "#94a3b8"), "bold 10px system-ui")
       canvas.dataset.beat = pos.toFixed(3)
       canvas.dataset.waiting = String(!!snap?.waiting)
     }
@@ -269,7 +271,7 @@ export function ScoreRoll({
       observer.disconnect()
       paint.current = () => {}
     }
-  }, [events, game, notes, meter, roll, notation, firstBar, transposition, active, frameRef])
+  }, [events, game, notes, meter, roll, notation, firstBar, transposition, active, frameRef, light])
   return (
     <canvas
       role="img"

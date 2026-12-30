@@ -231,13 +231,13 @@ export async function initialize() {
   } catch {
     update({ message: "O navegador não conseguiu salvar o progresso local." })
   }
-  // The static distribution has local progress and no account endpoints.
+  // Static previews have no account endpoints and cannot open lessons.
   if (staticSite) return
   try {
     const session = await request<Session>("session")
     if (session.user) apply(session, true)
   } catch {
-    update({ message: "Sem conexão com as contas. Praticando como visitante." })
+    update({ message: "Sem conexão com as contas. Verifique sua conexão e tente entrar novamente." })
   }
   useProgress.subscribe(changed)
   useTeacher.subscribe(changed)
