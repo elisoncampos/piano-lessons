@@ -19,6 +19,9 @@ interface State {
   code?: string
 }
 export const useAccount = create<State>(() => ({ user: null, status: "guest", message: "" }))
+export function useAdmin() {
+  return useAccount(s => s.user?.admin === true && s.status !== "expired")
+}
 const update = useAccount.setState
 const state = useAccount.getState
 class ApiError extends Error {

@@ -1,3 +1,4 @@
+import { useAdmin } from "@/store/account"
 import { hiddenMusic } from "@/content/visibility"
 import { UploadIcon } from "lucide-react"
 import { useRef, type ReactNode } from "react"
@@ -29,9 +30,10 @@ export function MidiFilePicker({
   variant?: "default" | "outline" | "ghost"
 }) {
   const input = useRef<HTMLInputElement>(null)
+  const admin = useAdmin()
   const read = async (file: File) => {
     try {
-      if (hiddenMusic(file.name)) {
+      if (!admin && hiddenMusic(file.name)) {
         toast.error("Esta música está indisponível.")
         return
       }

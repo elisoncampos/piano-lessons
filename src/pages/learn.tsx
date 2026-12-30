@@ -19,7 +19,7 @@ import { foundationFor } from "@/content/foundations"
 import { LESSONS, PARTS } from "@/content/lessons"
 import { coursePath, nextReview, resumeStep } from "@/lib/teacher/path"
 import { cn } from "@/lib/utils"
-import { useAccount } from "@/store/account"
+import { useAccount, useAdmin } from "@/store/account"
 import { useHideDock } from "@/store/keyboard-view"
 import { useProgress } from "@/store/progress"
 import { useTeacher } from "@/store/teacher"
@@ -35,8 +35,9 @@ export function LearnPage() {
   }, [])
   const { resume, next, start } = coursePath(done, positions, entry)
   const review = nextReview(done, profiles, now)
+  const admin = useAdmin()
   const recent = Object.values(profiles)
-    .filter((p) => p.history.length && (p.goal.kind !== "song" || (!p.goal.id.startsWith("aula-") && !hiddenMusic(p.goal.id, p.title))))
+    .filter((p) => p.history.length && (p.goal.kind !== "song" || (!p.goal.id.startsWith("aula-") && (admin || !hiddenMusic(p.goal.id, p.title)))))
     .sort((a, b) => b.history[0].at - a.history[0].at)[0]
   const [selected, select] = useState<number>()
   const current = Math.max(

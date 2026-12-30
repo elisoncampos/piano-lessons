@@ -12,6 +12,10 @@ const publication: Record<string, Rule> = {
   },
 }
 
+export function midiFiles() {
+  return globSync("midi/*/*.{mid,midi}").map(path => path.slice(5).replaceAll("\\", "/"))
+}
+
 export function catalog(files: string[], rules = publication) {
   const hidden = Object.entries(rules).filter(([, rule]) => !rule.published)
   const keywords = hidden.flatMap(([, rule]) => rule.keywords ?? [])
@@ -41,7 +45,7 @@ export function midiCatalog(): Plugin {
     },
     load(id) {
       if (id !== "\0virtual:published-midi") return
-      const files = globSync("midi/*/*.{mid,midi}").map((path) => path.slice(5).replaceAll("\\", "/"))
+      const files = midiFiles()
       const { visible, titles, words } = catalog(files)
       const paths = visible.map((file) => "/midi/" + file)
       return [

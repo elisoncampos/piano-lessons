@@ -24,7 +24,7 @@ import { coursePath, resumeStep } from "@/lib/teacher/path"
 import { LESSONS } from "@/content/lessons"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { exportData, staticSite, useAccount } from "@/store/account"
+import { exportData, staticSite, useAccount, useAdmin } from "@/store/account"
 import { useJournal } from "@/store/journal"
 import { useProgress } from "@/store/progress"
 import {
@@ -250,8 +250,9 @@ function Daily({ stats, target }: { stats: ReturnType<typeof summarize>; target:
 export function ProgressPage() {
   const { user, status } = useAccount()
   const { journal, target } = useJournal()
+  const admin = useAdmin()
   const recent = journal.recent.filter(({kind, title, lesson}) =>
-    (kind !== "lesson" && kind !== "song") || !hiddenMusic(title, lesson))
+    (kind !== "lesson" && kind !== "song") || admin || !hiddenMusic(title, lesson))
   const lessons = useProgress((s) => s.lessonsDone)
   const [today, setToday] = useState(() => localDate(Date.now()))
   const [more, showMore] = useState(false)
