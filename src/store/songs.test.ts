@@ -21,13 +21,13 @@ describe("migrateSongs", () => {
       },
     }
     const out = migrateSongs(
-      { songs: [song], best: { x: 2 }, lessonSongs: { saria: "x" } },
+      { songs: [song], best: { x: 2 }, lessonSongs: { example: "x" } },
       1
     )
     expect(out.songs[0].piece.notes.map((n) => n.finger)).toEqual([1, 2, 3])
     expect(out.songs[0].fileName).toBe("x.mid")
     expect(out.best).toEqual({ x: 2 })
-    expect(out.lessonSongs).toEqual({ saria: "x" })
+    expect(out.lessonSongs).toEqual({ example: "x" })
   })
 
   it("leaves current state alone", () => {

@@ -1,3 +1,4 @@
+import { hiddenMusic } from "@/content/visibility"
 import {
   ArrowLeftIcon,
   ChevronRightIcon,
@@ -35,7 +36,7 @@ import { songStars, starRating } from "@/lib/game/difficulty"
 import { pieceFromMidi } from "@/lib/midi/smf"
 import { pieceLength, type Piece } from "@/lib/music/melody"
 import { useHideDock, useKeyboardDisplay } from "@/store/keyboard-view"
-import { scoreKey, songBest, useSongs } from "@/store/songs"
+import { scoreKey, songBest, useVisibleSongs, useSongs } from "@/store/songs"
 import { NoteArt, songHue } from "./note-art"
 import { Coach } from "@/components/teacher/coaching"
 
@@ -49,7 +50,7 @@ interface SongEntry {
   /** built-in songs: how hard, and where they're taught */
   level?: 1 | 2 | 3
   lesson?: string
-  /** songs from the midi/ folder: the folder they're in ("Zelda: Ocarina of Time") */
+  /** songs from the midi/ folder: the folder they are in */
   collection?: string
   /** imported songs: the file they came from */
   fileName?: string
@@ -73,7 +74,7 @@ const WIDGETS = "input, textarea, select, [role=slider], [role=group], [role=rad
  * song on a screen that's all music.
  */
 export function SongSelect() {
-  const saved = useSongs((s) => s.songs)
+  const saved = useVisibleSongs()
   const lastSong = useSongs((s) => s.lastSong)
   const library = useLibrary()
   const [params, setParams] = useSearchParams()
@@ -329,7 +330,7 @@ function SongList({
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="font-semibold">Importar MIDI</span>
-              <span className="truncate text-xs text-zinc-400">Zelda, Chrono, Final Fantasy…</span>
+              <span className="truncate text-xs text-zinc-400">Traga um arquivo do seu dispositivo</span>
             </span>
           </button>
         </li>
@@ -607,7 +608,8 @@ function ImportSetup({ onBack, onSaved }: { onBack: () => void; onSaved: (id: st
   const [draft, setDraft] = useState<Draft | null>(null)
   const add = useSongs((s) => s.add)
   const player = usePiecePlayer()
-  const usable = draft?.roles.some((r) => r !== "off") ?? false
+  const unavailable = hiddenMusic(draft?.title)
+  const usable = !unavailable && draft?.roles.some((r) => r !== "off")
   const build = (d: Draft, id: string) =>
     pieceFromMidi(d.data, d.roles, { id, title: d.title || d.fileName, simplify: d.simplify })
 
@@ -620,7 +622,7 @@ function ImportSetup({ onBack, onSaved }: { onBack: () => void; onSaved: (id: st
         <p className="text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase">Suas músicas</p>
         <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Importar MIDI</h2>
         <p className="max-w-xl text-base text-zinc-400">
-          Zelda, Chrono, Final Fantasy, Dragon Quest, Ys: traga o arquivo MIDI da música e ela entra na lista.
+          Escolha um arquivo MIDI para praticar com o Meu Professor, uma mão de cada vez ou com as duas.
         </p>
       </header>
 
@@ -701,7 +703,7 @@ function ImportSetup({ onBack, onSaved }: { onBack: () => void; onSaved: (id: st
               Cancelar
             </Button>
           </div>
-          {!usable && <p className="animate-in text-base text-rose-400 fade-in slide-in-from-top-1">Escolha uma mão para pelo menos uma parte.</p>}
+          {!usable && <p className="animate-in text-base text-rose-400 fade-in slide-in-from-top-1">{unavailable ? "Esta música está indisponível." : "Escolha uma mão para pelo menos uma parte."}</p>}
         </div>
       )}
     </div>

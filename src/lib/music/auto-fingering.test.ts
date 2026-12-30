@@ -1,5 +1,5 @@
 /// <reference types="node" /> -- to read the files in midi/
-import { readdirSync, readFileSync } from "node:fs"
+import { globSync, readFileSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
@@ -116,11 +116,10 @@ describe("fingerHand", () => {
   })
 
   it("gives a playable fingering to every song in the midi folder", () => {
-    const dir = "midi/Zelda - Ocarina of Time"
     let moves = 0
     let sameFinger = 0
-    for (const file of readdirSync(dir)) {
-      const buf = readFileSync(`${dir}/${file}`)
+    for (const file of globSync("midi/*/*.{mid,midi}")) {
+      const buf = readFileSync(file)
       const data = parseMidi(
         buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
       )

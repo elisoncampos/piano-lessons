@@ -1,3 +1,4 @@
+import { hiddenMusic } from "@/content/visibility"
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -35,7 +36,7 @@ export function LearnPage() {
   const { resume, next, start } = coursePath(done, positions, entry)
   const review = nextReview(done, profiles, now)
   const recent = Object.values(profiles)
-    .filter((p) => p.history.length && (p.goal.kind !== "song" || !p.goal.id.startsWith("aula-")))
+    .filter((p) => p.history.length && (p.goal.kind !== "song" || (!p.goal.id.startsWith("aula-") && !hiddenMusic(p.goal.id, p.title))))
     .sort((a, b) => b.history[0].at - a.history[0].at)[0]
   const [selected, select] = useState<number>()
   const current = Math.max(

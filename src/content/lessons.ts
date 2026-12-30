@@ -12,7 +12,6 @@ import {
   KOROBEINIKI,
   KOROBEINIKI_INICIO,
   NINAR,
-  OCARINA,
   ODE_INICIO,
   PRELUDIO,
   PRELUDIO_INICIO,
@@ -95,17 +94,6 @@ const melody = (title: string, piece: Piece, hands: Hands = "right", text?: stri
   play: { kind: "melody", piece, hands },
 })
 
-const songPart = (title: string, slot: string, hands: Hands, bars: [number, number], text?: string): Step => ({
-  title,
-  text,
-  play: { kind: "song", slot, hands, bars },
-})
-const songListen = (title: string, slot: string, bars: [number, number], text?: string): Step => ({
-  title,
-  text,
-  show: { kind: "song", slot, bars },
-})
-
 const keys = (notes: number[], fingers?: number[], hand: Hand = "right"): Show => ({ kind: "keys", notes, fingers, hand })
 const showChord = (root: number, chord: string, inversion?: number): Show => ({ kind: "chord", root, chord, inversion })
 const showScale = (root: number, scale: string): Show => ({ kind: "scale", root, scale })
@@ -126,7 +114,7 @@ export const PARTS: Part[] = [
   { title: "A mão esquerda", goal: "a Canção de ninar com as duas mãos" },
   { title: "Acordes", goal: "Tema da vila" },
   { title: "O som dos jogos", goal: "Fanfarra do herói e Korobeiniki, a música do Tetris" },
-  { title: "Músicas dos jogos", goal: "Saria's Song, de Zelda" },
+  { title: "Seu repertório", goal: "Clareira e uma música à sua escolha" },
   { title: "Depois do básico", optional: true },
   {title:"Leitura de partitura"},
 ]
@@ -155,7 +143,7 @@ export const LESSONS: Lesson[] = [
     title: "Contando até 3",
     steps: [
       say("Nem toda música conta até 4.", "Valsas e canções de ninar contam 1, 2, 3. 1, 2, 3."),
-      say("A Zelda's Lullaby, por exemplo, é contada em 3.", "Por isso ela balança, como um berço."),
+      say("Marque o primeiro tempo com um pouco mais de força.", "Deixe os outros dois mais leves e sinta o balanço."),
       listen("Ouça esta canção de ninar, contando 1, 2, 3.", NINAR, "A primeira nota de cada grupo é longa: dura 2 tempos."),
       melody("Toque com a mão direita.", NINAR),
       say("Bonito! Você acabou de tocar em 3.", "E a mão nem saiu da posição de Dó."),
@@ -328,13 +316,13 @@ export const LESSONS: Lesson[] = [
       melody("Agora a música toda.", KOROBEINIKI, "right", "Na segunda parte a mão muda de lugar. Siga os números dos dedos."),
     ],
   },
-  // ------------------------------------------------------------ Músicas dos jogos
+  // ------------------------------------------------------------ Seu repertório
   {
     id: "floresta",
     part: P6,
     title: "O som da floresta",
     steps: [
-      say("A floresta de Zelda tem um som só dela.", "Nesta lição você descobre de onde ele vem. Na próxima, toca Saria's Song."),
+      say("Vamos explorar o modo lídio.", "No fim da aula você vai tocar Clareira com as duas mãos."),
       say("Tudo gira em torno do Fá.", "O Fá é a casa: a música sai dele e volta para ele.", keys([65])),
       listen(
         "Ouça a diferença: primeiro com Si bemol, depois com Si.",
@@ -352,8 +340,8 @@ export const LESSONS: Lesson[] = [
         keys([65, 69, 71], [1, 2, 3])
       ),
       melody("Fá, Lá, Si. Suba e desça.", FLORESTA_TRES, "right", "A mão fica parada. Só os dedos se mexem."),
-      listen("Agora com ritmo: curta, curta, longa.", OCARINA, "É a canção que a Saria ensina ao Link na ocarina."),
-      melody("Toque o trecho de Saria's Song.", OCARINA),
+      listen("Ouça o movimento de ida e volta.", FLORESTA_TRES, "Repare em que nota a melodia muda de direção."),
+      melody("Repita o exercício com a mão relaxada.", FLORESTA_TRES),
       say(
         "Para a música toda, a mão abre mais um pouco.",
         "Anelar no Dó e mindinho no Ré. Cinco dedos: Fá, Lá, Si, Dó e Ré.",
@@ -374,47 +362,13 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: "saria",
-    part: P6,
-    title: "Saria's Song",
-    steps: [
-      say(
-        "Agora, a música de verdade.",
-        "O app pega um arquivo MIDI de Saria's Song, acha o começo dela e monta a aula em pedaços."
-      ),
-      {
-        title: "Escolha o arquivo de Saria's Song.",
-        text: "O app já tem um arranjo para piano. Se preferir outro, procure por “saria's song piano midi”.",
-        importSong: "saria",
-      },
-      songListen("Ouça o primeiro pedaço.", "saria", [0, 4], "São 4 compassos. Repare no Fá, Lá, Si que você já conhece."),
-      songPart(
-        "Mão direita, só esse pedaço.",
-        "saria",
-        "right",
-        [0, 4],
-        "Polegar no Fá. Quando a melodia subir, abra a mão como na lição anterior."
-      ),
-      songPart("Agora a esquerda, no mesmo pedaço.", "saria", "left", [0, 4], "O app toca a melodia junto."),
-      songPart("As duas mãos juntas.", "saria", "both", [0, 4], "Devagar. Se travar, volte para uma mão só."),
-      songListen("Ouça o próximo pedaço.", "saria", [4, 8]),
-      songPart("Mão direita.", "saria", "right", [4, 8]),
-      songPart("Agora as duas mãos.", "saria", "both", [4, 8]),
-      {
-        title: "O resto da música está na aba Músicas.",
-        text: "Lá ela fica inteira: escolha a mão, ouça devagar e clique numa nota para começar dali.",
-        openSong: "saria",
-      },
-    ],
-  },
-  {
     id: "sua-musica",
     part: P6,
     title: "Qualquer música que você quiser",
     steps: [
       say(
-        "Você fez isso com Saria's Song. Funciona com qualquer música.",
-        "Zelda's Lullaby, Chrono Trigger, Final Fantasy, Dragon Quest, Ys: o caminho é o mesmo."
+        "Escolha uma música para estudar em trechos curtos.",
+        "Comece com uma frase que você já consegue cantar de memória."
       ),
       say("Ache um arquivo MIDI da música.", "Procure o nome da música seguido de piano MIDI. Versões para piano solo funcionam melhor."),
       {

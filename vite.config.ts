@@ -2,6 +2,7 @@ import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type PreviewServer, type ViteDevServer } from "vite"
+import { midiCatalog } from "./midi/catalog.ts"
 import { createApi } from "./server/local.ts"
 
 function attach(server: ViteDevServer | PreviewServer) {
@@ -24,6 +25,7 @@ export default defineConfig({
       ? { "import.meta.env.VITE_TONICA_STATIC": JSON.stringify("1") }
       : {},
   plugins: [
+    midiCatalog(),
     react(),
     tailwindcss(),
     { name: "tonica-api", configureServer: attach, configurePreviewServer: attach },

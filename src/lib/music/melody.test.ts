@@ -65,7 +65,7 @@ describe("melody notation", () => {
       right: "r:4 G5:0.5 B5:0.5 C#6:3 | G5:0.5 B5:0.5 C#6:3 | D6:4",
       left: "C3:4 G2:4 G2:4 G2:4",
     })
-    const { piece: out, found, moved } = alignToMotif(p, SLOTS.saria.motif)
+    const { piece: out, found, moved } = alignToMotif(p, { midi: 65, steps: [4, 6] })
     expect(found).toBe(true)
     expect(moved).toBe(65 - 79)
     const right = out.notes.filter((n) => n.hand === "right")
@@ -84,7 +84,7 @@ describe("melody notation", () => {
 
   it("moves a hand by an octave when the exact one falls off the keyboard", () => {
     const p = piece({ id: "t", title: "t", bpm: 120, meter: 4, right: "G5:0.5 B5:0.5 C#6:3", left: "G2:4" })
-    const { piece: out, moved } = alignToMotif(p, SLOTS.saria.motif, [36, 96])
+    const { piece: out, moved } = alignToMotif(p, { midi: 65, steps: [4, 6] }, [36, 96])
     expect(moved).toBe(-14)
     expect(out.notes.map((n) => [n.hand, n.midi])).toEqual([
       ["left", 41],
@@ -96,7 +96,7 @@ describe("melody notation", () => {
 
   it("leaves a song alone when the motif is not there", () => {
     const p = piece({ id: "t", title: "t", bpm: 120, meter: 4, right: "C4 D4 E4 F4" })
-    expect(alignToMotif(p, SLOTS.saria.motif)).toMatchObject({ found: false, moved: 0, piece: p })
+    expect(alignToMotif(p, { midi: 65, steps: [4, 6] })).toMatchObject({ found: false, moved: 0, piece: p })
   })
 
   it("cuts bars out of a song and remembers where they were", () => {

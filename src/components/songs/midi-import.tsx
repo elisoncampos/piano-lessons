@@ -1,3 +1,4 @@
+import { hiddenMusic } from "@/content/visibility"
 import { UploadIcon } from "lucide-react"
 import { useRef, type ReactNode } from "react"
 import { toast } from "sonner"
@@ -30,6 +31,10 @@ export function MidiFilePicker({
   const input = useRef<HTMLInputElement>(null)
   const read = async (file: File) => {
     try {
+      if (hiddenMusic(file.name)) {
+        toast.error("Esta música está indisponível.")
+        return
+      }
       const data = parseMidi(await file.arrayBuffer())
       onLoad({
         fileName: file.name,
