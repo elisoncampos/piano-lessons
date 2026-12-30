@@ -14,15 +14,15 @@ npm install
 npm run dev
 ```
 
-Abra no **Chrome ou Edge** (o Safari não tem Web MIDI). A página inicial (`/`) tem um piano interativo. A área de estudo (`/aprender`) funciona com conta ou como visitante. O navegador pede acesso aos dispositivos MIDI ao abrir a área de estudo.
+Abra no **Chrome ou Edge** (o Safari não tem Web MIDI). A página inicial (`/`) mostra uma prévia animada. É preciso entrar para acessar a área de estudo. O navegador pede acesso aos dispositivos MIDI ao abrir a área de estudo.
 
 Sem teclado MIDI? Clique nas teclas ou use o teclado do computador: `A W S E D F T G Y H U J K` (Z/X mudam a oitava).
 
 ## Contas e progresso
 
-Abra **Começar grátis** (`/conta?cadastro`), escolha uma meta diária e guarde o código de recuperação. O e-mail identifica a conta. Não há envio ou confirmação de e-mail. Para recuperar o acesso, use **Esqueci a senha** e o código. A troca de senha encerra as outras sessões e gera um código novo. Sem a senha e sem o código, a conta não pode ser recuperada pelo aplicativo.
+Abra **Criar conta** (`/conta?cadastro`), escolha uma meta diária e guarde o código de recuperação. O e-mail identifica a conta. Não há envio ou confirmação de e-mail. Para recuperar o acesso, use **Esqueci a senha** e o código. A troca de senha encerra as outras sessões e gera um código novo. Sem a senha e sem o código, a conta não pode ser recuperada pelo aplicativo.
 
-O modo visitante mantém as chaves locais existentes. Ao cadastrar, você pode copiar o progresso para a conta. A cópia de visitante continua no navegador, acessível a quem usa o mesmo perfil do navegador. Entrar em uma conta existente preserva os dois históricos separados. O histórico anterior de XP é reconstruído das aulas e das tentativas que ainda estavam salvas.
+Quem já estudou no antigo modo visitante mantém os dados locais. Ao cadastrar, você pode copiar o progresso para a conta. A cópia de visitante continua no navegador, acessível a quem usa o mesmo perfil do navegador. Entrar em uma conta existente preserva os dois históricos separados. O histórico anterior de XP é reconstruído das aulas e das tentativas que ainda estavam salvas.
 
 **Progresso** (`/progresso`) permite continuar do último passo, acompanhar dias de prática, comparar semanas e ver as 40 atividades mais recentes. Cada aula concluída pela primeira vez vale 20 XP. Uma prática de música vale 10, uma escala vale 6 e um acorde ou acerto de quiz sem dica vale 3. Uma execução avaliada com 100% sem ajuda ganha mais 5. A cada 150 XP o nível sobe. A sequência usa a data local de cada prática. Tocar livre e ouvir demonstrações não geram pontos. Os resultados são pessoais e informados pelo navegador, sem validação competitiva da execução.
 
@@ -52,7 +52,7 @@ Configure apenas no ambiente Production da Vercel e publique uma nova versão.
 - `TURSO_DATABASE_URL` é a URL libSQL do banco.
 - `TURSO_AUTH_TOKEN` é um segredo do servidor. Restrinja a credencial ao banco da aplicação. A API lê, insere, atualiza e exclui registros em `users` e `attempts`, e lê, insere e exclui registros em `sessions`. Para criar tabelas, use a CLI administrativa do Turso.
 
-Mantenha as três variáveis sem prefixo `VITE_`. As prévias da Vercel e as compilações na Vercel sem a configuração completa oferecem apenas o modo visitante. Para uma distribuição estática independente, use `VITE_TONICA_STATIC=1 npm run build`. O progresso fica no navegador e pode ser exportado na tela Progresso.
+Mantenha as três variáveis sem prefixo `VITE_`. As prévias da Vercel e os builds estáticos (`VITE_TONICA_STATIC=1`) mostram a página inicial e encaminham o acesso à versão publicada. As aulas requerem uma sessão ativa.
 
 ### Servidor Node com armazenamento local
 

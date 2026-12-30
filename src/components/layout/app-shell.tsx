@@ -1,21 +1,18 @@
-import { ChartNoAxesCombinedIcon, CloudAlertIcon, MoonIcon, SunIcon } from "lucide-react"
-import { useEffect, type MouseEvent } from "react"
-import { flushSync } from "react-dom"
-import { Link, NavLink, Outlet, useLocation } from "react-router"
+import { ChartNoAxesCombinedIcon, CloudAlertIcon } from "lucide-react"
+import { useEffect } from "react"
+import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router"
 
 import { staticSite, useAccount } from "@/store/account"
 import { useJournal } from "@/store/journal"
 import { points } from "../../../shared/journey"
-import { reducedMotion } from "@/lib/motion"
 import { KeyboardDock } from "@/components/piano/keyboard-dock"
-import { useTheme } from "@/components/theme-provider"
-import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useComputerKeyboard } from "@/hooks/use-computer-keyboard"
 import { cn } from "@/lib/utils"
 import { synth } from "@/lib/audio/synth"
 import { connectMidi } from "@/lib/midi/midi"
+import { ThemeToggle } from "./theme-toggle"
 import { Brand } from "./brand"
 import { MidiStatus } from "./midi-status"
 import { SettingsPanel } from "./settings-panel"
@@ -36,44 +33,6 @@ function navIndex(path: string) {
   if (path.startsWith("/licao/ler-")) return 1
   if (technique.some(([to]) => path === to)) return 3
   return NAV.findIndex((n) => path.startsWith(n.to))
-}
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const isDark =
-    theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
-
-  // the new theme spreads from the button in a circle (see index.css)
-  const toggle = (e: MouseEvent<HTMLElement>) => {
-    const next = isDark ? "light" : "dark"
-    if (!document.startViewTransition || reducedMotion()) return setTheme(next)
-    const root = document.documentElement
-    const r = e.currentTarget.getBoundingClientRect()
-    const x = r.left + r.width / 2
-    const y = r.top + r.height / 2
-    root.style.setProperty("--vt-x", `${x}px`)
-    root.style.setProperty("--vt-y", `${y}px`)
-    root.style.setProperty(
-      "--vt-r",
-      `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`
-    )
-    root.dataset.vt = "theme"
-    document.startViewTransition(() => {
-      flushSync(() => setTheme(next))
-      root.classList.remove("light", "dark")
-      root.classList.add(next)
-    })
-  }
-
-  return (
-    <Button variant="ghost" size="icon" aria-label="Alternar tema" onClick={toggle}>
-      {isDark ? (
-        <SunIcon key="sun" className="animate-in duration-500 fade-in spin-in-90" />
-      ) : (
-        <MoonIcon key="moon" className="animate-in duration-500 -spin-in-90 fade-in" />
-      )}
-    </Button>
-  )
 }
 
 function AccountLinks() {
@@ -142,12 +101,17 @@ function Instruments() {
 }
 
 export function AppShell() {
-  const pathname = useLocation().pathname.replace(/\/+$/, "") || "/"
+  const location = useLocation()
+  const pathname = location.pathname.replace(/\/+$/, "") || "/"
   const here = navIndex(pathname)
   const active = pathname.startsWith("/licao/") || pathname === "/nivel" ? Math.max(0, here) : here
   const accountPage = pathname === "/conta" || pathname === "/progresso"
   const { status, message, user, code } = useAccount()
-  if (pathname === "/" || (pathname === "/conta" && (!user || code))) {
+  const signedIn = !!user && status !== "expired"
+  if (!signedIn && pathname !== "/" && pathname !== "/conta") {
+    return <Navigate to="/conta" replace state={{ from: pathname + location.search + location.hash }} />
+  }
+  if (pathname === "/" || (pathname === "/conta" && (!signedIn || code))) {
     return (
       <TooltipProvider>
         <Outlet />

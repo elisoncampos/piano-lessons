@@ -131,7 +131,9 @@ export function handPose(
     const curl = !prev ? (next!.i - i) * squeeze * Math.min(keyW, 48) * 0.52 : 0
     const flex = down ? 3 : 0
     const depth = black ? y : Math.max(height * BLACK_HEIGHT + keyW * 0.16, y - follow)
-    return { x: x * keyW, y: depth + flex + curl, lift, keyHeight: black ? 10 : 0, free: !n ? 1 : 0 }
+    // A scale's resting thumb is a guide for the next position, not a held note.
+    const free = !n || (i === 0 && resting && !down)
+    return { x: x * keyW, y: depth + flex + curl, lift, keyHeight: black ? 10 : 0, free: free ? 1 : 0 }
   })
   const center = tips[0].x * 0.3 + tips[2].x * 0.375 + tips[4].x * 0.325
   const span = Math.max(4, Math.abs(tips[4].x - tips[0].x) / keyW)

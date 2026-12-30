@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react"
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router"
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -13,6 +13,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Brand } from "@/components/layout/brand"
 import { Button } from "@/components/ui/button"
 import {
@@ -172,15 +173,18 @@ function AccessFrame({
 }) {
   const logo = <Brand className="w-36 lg:w-[168px]" />
   return (
-    <main className="diatonica access dark">
-      <aside className="access-photo">
-        {savingCode ? (
-          logo
-        ) : (
-          <Link to="/" className="self-start" aria-label="Diatônica, página inicial">
-            {logo}
-          </Link>
-        )}
+    <main className="diatonica access">
+      <aside className="access-photo text-white">
+        <div className="flex items-center justify-between">
+          {savingCode ? (
+            logo
+          ) : (
+            <Link to="/" className="self-start" aria-label="Diatônica, página inicial">
+              {logo}
+            </Link>
+          )}
+          <ThemeToggle />
+        </div>
         <div className="hidden lg:block">
           <p className="text-[clamp(44px,4.8vw,84px)] leading-[1.05] font-medium tracking-[-.055em]">
             {signup ? (
@@ -211,7 +215,14 @@ function AccessFrame({
   )
 }
 
+function useDestination() {
+  const from = useLocation().state?.from
+  return typeof from === "string" && /^\/[a-z]/.test(from) && !from.includes("\\") ? from : undefined
+}
+
 function Access() {
+  const from = useDestination()
+  const expired = useAccount((s) => s.status === "expired")
   const [query] = useSearchParams()
   const mode = query.has("cadastro") ? "register" : query.has("recuperar") ? "recover" : "login"
   const signup = mode === "register"
@@ -219,18 +230,33 @@ function Access() {
   const next = useNavigate()
   const target = useJournal((s) => s.target)
   const message = useAccount((s) => s.message)
+  if (staticSite) {
+    return (
+      <AccessFrame>
+        <h1 className="text-2xl font-semibold">Contas indisponíveis nesta prévia</h1>
+        <p className="my-5">As aulas exigem uma conta. Acesse a Diatônica para entrar ou se cadastrar.</p>
+        <a className={link} href="https://piano-lessons-delta.vercel.app/conta">
+          Ir para a Diatônica
+        </a>
+      </AccessFrame>
+    )
+  }
   return (
     <AccessFrame signup={signup}>
       <h1 className="mb-2 text-[34px] leading-tight font-semibold tracking-[-.045em]">
         {signup ? "Crie sua conta" : reset ? "Recuperar acesso" : "Entrar na Diatônica"}
       </h1>
-      <p className="mb-6 text-sm leading-relaxed text-zinc-400">
+      <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
         {signup
           ? "Já tem uma conta? "
           : reset
             ? "Use o código que você guardou ao criar a conta ou trocar a senha. "
             : "Primeira vez aqui? "}
-        <Link className={link + " text-[#ffc138]"} to={mode === "login" ? "/conta?cadastro" : "/conta"}>
+        <Link
+          className={link + " text-amber-800 dark:text-amber-300"}
+          state={{ from }}
+          to={mode === "login" ? "/conta?cadastro" : "/conta"}
+        >
           {mode === "login" ? "Criar conta grátis" : "Entrar"}
         </Link>
       </p>
@@ -240,7 +266,7 @@ function Access() {
         label={signup ? "Criar conta" : reset ? "Redefinir senha" : "Entrar"}
         onSubmit={async (fields) => {
           await authenticate(mode, fields, fields.transfer === "on")
-          if (mode === "login") next("/aprender", { replace: true })
+          if (mode === "login") next(from ?? "/aprender", { replace: true })
         }}
       >
         {signup && <Field name="name" label="Nome" autoComplete="name" />}
@@ -255,13 +281,13 @@ function Access() {
         {signup && (
           <>
             <Target value={target} />
-            {hasGuestData() && (
+            {!expired && hasGuestData() && (
               <label className="flex items-start gap-2 text-sm">
                 <input className="mt-1 shrink-0 accent-amber-500" type="checkbox" name="transfer" />
                 <span>
-                  Copiar meu progresso de visitante para a conta.
+                  Importar o progresso antigo deste navegador.
                   <small className="mt-1 block text-muted-foreground">
-                    A cópia de visitante continua neste navegador. Seus arquivos MIDI ficam neste dispositivo.
+                    A cópia local será preservada. Seus arquivos MIDI ficam neste dispositivo.
                   </small>
                 </span>
               </label>
@@ -273,19 +299,21 @@ function Access() {
           </>
         )}
         {mode === "login" && (
-          <Link className={link + " justify-self-end text-sm text-zinc-300"} to="/conta?recuperar">
+          <Link
+            className={link + " justify-self-end text-sm text-muted-foreground"}
+            state={{ from }}
+            to="/conta?recuperar"
+          >
             Esqueci a senha
           </Link>
         )}
       </Submit>
-      <Link to="/aprender" className="mt-5 block py-1 text-center text-sm text-zinc-400 hover:text-white">
-        Continuar como visitante
-      </Link>
     </AccessFrame>
   )
 }
 
 function Recovery({ code }: { code: string }) {
+  const from = useDestination()
   const navigate = useNavigate()
   const [query] = useSearchParams()
   const [copied, setCopied] = useState(false)
@@ -318,7 +346,7 @@ function Recovery({ code }: { code: string }) {
         className={action + " w-full"}
         onClick={() => {
           useAccount.setState({ code: undefined })
-          navigate(query.has("cadastro") ? "/aprender" : "/progresso", { replace: true })
+          navigate(from ?? (query.has("cadastro") ? "/aprender" : "/progresso"), { replace: true })
         }}
       >
         {query.has("cadastro") ? "Guardei o código, começar aulas" : "Guardei o código"} <ArrowRightIcon />
@@ -424,12 +452,12 @@ function Profile() {
   )
 }
 export function AccountPage() {
-  const { user, code } = useAccount()
+  const { user, code, status } = useAccount()
   const [query] = useSearchParams()
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
     document.querySelector("main")?.scrollTo(0, 0)
   }, [user, code, query])
-  if (staticSite) return <Navigate to="/progresso" replace />
-  return code ? <Recovery code={code} /> : user ? <Profile /> : <Access />
+  if (!user || status === "expired") return <Access />
+  return code ? <Recovery code={code} /> : <Profile />
 }

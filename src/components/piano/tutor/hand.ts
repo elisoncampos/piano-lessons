@@ -8,8 +8,8 @@ const X = new Vector3(1, 0, 0)
 const Y = new Vector3(0, 1, 0)
 const Z = new Vector3(0, 0, 1)
 // A slight view from the thumb side reveals the bend of the finger joints.
-const yaw = 0.19
-const tilt = 0.22
+const yaw = 0.115
+const tilt = 0.135
 const depthScale = 0.78
 const restReach = [0, 0.54, 0.6, 0.5, 0.51]
 // WebXR generic-hand has independent joint frames (all siblings). Put the
@@ -35,8 +35,10 @@ function curl(start: Vector3, target: Vector3, lengths: number[], thumbPlane?: V
   up.addScaledVector(axis, -axis.dot(up)).normalize()
   // Open the last joint when reaching back from black to white, keeping the
   // last phalanx directed down into the key rather than curling under it.
-  const limit = thumbPlane ? 0.42 : clamp(0.35 + axis.y * 0.56, 0.2, 0.66)
-  const bend = clamp((a + b + c - distance) * 0.04, 0.185, limit)
+  const limit = clamp(0.35 + axis.y * 0.56, 0.2, 0.66)
+  const bend = thumbPlane
+    ? clamp((a + b + c - distance) * 0.032, 0.16, 0.35)
+    : clamp((a + b + c - distance) * 0.04, 0.185, limit)
   const end = Math.sqrt(b * b + c * c + 2 * b * c * Math.cos(bend))
   const d = clamp(distance, Math.abs(a - end) + 0.01, a + end - 0.01)
   const angle = Math.acos(clamp((a * a + d * d - end * end) / (2 * a * d), -1, 1))
@@ -81,7 +83,11 @@ export function createHand(template: Group) {
   const reaches = lengths.map(([a, b, c]) => a + b + c - 1)
   const center = bind[11].p
 
-  function update({ hand, tips, center: origin, span, tuck, load, balance }: Pose, keyW: number, height: number) {
+  function update(
+    { hand, tips, center: origin, span, tuck, load, balance }: Pose,
+    keyW: number,
+    height: number
+  ) {
     const sign = hand === "right" ? 1 : -1
     material.color.setHex(hand === "right" ? 0xc0def7 : 0xffcf9a)
     const scale = keyW / clamp(25 - (span - 4) * 1.7, 18.5, 26)
@@ -93,8 +99,8 @@ export function createHand(template: Group) {
     // Roll towards the loaded side, flex as the hand settles and lead a
     // thumb turn with the wrist. These rotations happen before solving IK
     // so the supporting fingertips can stay planted in keyboard space.
-    const lean = 0.035 - 0.16 * thumbHigh + 0.23 * tuck + 0.086 * balance
-    const pitch = 0.34 + 0.09 * thumbHigh + 0.057 * load - 0.095 * tuck
+    const lean = 0.065 - 0.16 * thumbHigh + 0.23 * tuck + 0.086 * balance
+    const pitch = 0.37 + 0.09 * thumbHigh + 0.057 * load - 0.095 * tuck
     const roll = 0.145 * balance - 0.11 * tuck
     const basis = new Quaternion()
       .setFromAxisAngle(Z, lean)
@@ -105,11 +111,11 @@ export function createHand(template: Group) {
 
     // Opposition starts at the saddle joint. The little-finger side cups
     // toward the thumb as the palm closes, and opens on wide chords.
-    joints[1].add(new Vector3(4 + 4 * tuck, 4 + thumbHigh * 7 - 6 * tuck, -4 * tuck))
+    joints[1].add(new Vector3(6 + 4 * tuck, 3 + thumbHigh * 7 - 6 * tuck, -4 * tuck))
     const cup = clamp((5.5 - span) * 0.25 + 0.6 * tuck + 0.12 * load, 0, 1)
     joints[16].add(new Vector3(-1.2 * cup, 0, -2 * cup))
     joints[21].add(new Vector3(-4 * cup, 1.5 * cup, -5.5 * cup))
-    const thumbPlane = new Vector3(-0.38 - 0.35 * tuck, 0.12 - 0.3 * tuck, 0.9 - 0.4 * tuck)
+    const thumbPlane = new Vector3(-0.36 - 0.29 * tuck, 0.12 - 0.3 * tuck, 0.85 - 0.4 * tuck)
     // Solve in keyboard space. Invert the oblique view at each fingertip's
     // individual height so it continues to project onto the centre of its key.
     const targets = tips.map((tip) => {
@@ -120,6 +126,12 @@ export function createHand(template: Group) {
       return new Vector3(x, y, z)
     })
 
+    // An idle thumb rests just outside the index, close to the lip of the
+    // key. It must not pull the palm back to reach an imaginary contact.
+    const relaxed = tips[0].free * (1 - tuck)
+    targets[0].x += clamp(targets[1].x - targets[0].x - 16, 0, 9) * relaxed
+    targets[0].y -= 11 * relaxed
+
     // Raise the knuckles above the wrist, settling the hand on wide stretches.
     let raise = 64 - Math.max(0, span - 4) * 2.5 + 3 * tuck - 3.5 * load
     let advance = -26
@@ -129,11 +141,14 @@ export function createHand(template: Group) {
       const yz = Math.sqrt(Math.max(0, reaches[i] ** 2 - dx ** 2))
       raise = Math.min(raise, targets[i].z - base.z + yz * 0.93)
     }
+    // Move the palm toward the keys before straightening the thumb.
+    // Allow extra reach on black keys and widely spaced notes.
+    const thumbSlack = clamp(14 - (span - 4) * 3 - 9 * thumbHigh - 3 * tuck, 2, 14)
     for (const [i, [id]] of chains.entries()) {
       const base = joints[id]
       const dx = targets[i].x - base.x
       const dz = targets[i].z - base.z - raise
-      const slack = i === 0 ? 3.6 + 1.5 * tuck - Math.min(2, span - 4) : 1.5
+      const slack = i === 0 ? thumbSlack : 1.5
       const reach = Math.sqrt(Math.max(0, (reaches[i] - slack) ** 2 - dx ** 2 - dz ** 2))
       advance = Math.max(advance, targets[i].y - base.y - reach)
     }
