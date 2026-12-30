@@ -1,3 +1,4 @@
+import { hiddenMusic } from "@/content/visibility"
 import { useEffect, useLayoutEffect, useState } from "react"
 import { Link } from "react-router"
 import {
@@ -249,6 +250,8 @@ function Daily({ stats, target }: { stats: ReturnType<typeof summarize>; target:
 export function ProgressPage() {
   const { user, status } = useAccount()
   const { journal, target } = useJournal()
+  const recent = journal.recent.filter(({kind, title, lesson}) =>
+    (kind !== "lesson" && kind !== "song") || !hiddenMusic(title, lesson))
   const lessons = useProgress((s) => s.lessonsDone)
   const [today, setToday] = useState(() => localDate(Date.now()))
   const [more, showMore] = useState(false)
@@ -410,13 +413,13 @@ export function ProgressPage() {
       <div className="grid min-w-0 items-start gap-5 md:grid-cols-[1.35fr_1fr]">
         <section className={box}>
           <h2 className={heading}>Histórico recente</h2>
-          {!journal.recent.length && (
+          {!recent.length && (
             <p className={muted + " mt-4"}>
               Conclua uma aula ou toque com o professor para registrar sua primeira atividade.
             </p>
           )}
           <ul className="mt-3 divide-y">
-            {journal.recent.slice(0, more ? 40 : 5).map(({ kind, title, at, accuracy, assisted }, i) => {
+            {recent.slice(0, more ? 40 : 5).map(({ kind, title, at, accuracy, assisted }, i) => {
               const Icon = icons[kind]
               return (
                 <li className="flex items-center gap-3 py-3" key={at + "-" + i}>
@@ -439,7 +442,7 @@ export function ProgressPage() {
               )
             })}
           </ul>
-          {journal.recent.length > 5 && (
+          {recent.length > 5 && (
             <Button variant="ghost" onClick={() => showMore(!more)}>
               {more ? "Mostrar menos" : "Ver mais"}
             </Button>

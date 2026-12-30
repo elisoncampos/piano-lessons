@@ -176,16 +176,6 @@ export const FLORESTA_TRES = piece({
   right: "F4/1 A4/2 B4/3:2 | B4/3 A4/2 F4/1:2 | F4/1 A4/2 B4/3 A4/2 | F4/1:4",
 })
 
-/** The six notes the ocarina plays in the game: a fragment, quoted to teach the motif. */
-export const OCARINA = piece({
-  id: "ocarina",
-  title: "Saria's Song (trecho)",
-  credit: "Koji Kondo · The Legend of Zelda: Ocarina of Time",
-  bpm: 100,
-  meter: 4,
-  right: "F4/1:0.5 A4/2:0.5 B4/3:3 | F4/1:0.5 A4/2:0.5 B4/3:3",
-})
-
 export const FLORESTA_PASSOS = piece({
   id: "floresta-passos",
   title: "Cinco notas da floresta",
@@ -211,7 +201,7 @@ export const CLAREIRA = piece({
   id: "clareira",
   title: "Clareira",
   credit: "Composição original do app",
-  about: "No clima da floresta de Zelda: Fá de casa, o Si mágico e o vaivém entre Fá e Sol.",
+  about: "Explore o modo lídio com o Si natural e a alternância entre os acordes de Fá e Sol.",
   bpm: 96,
   meter: 4,
   right:
@@ -238,19 +228,10 @@ export interface SongSlot {
   motifName: string
 }
 
-export const SLOTS: Record<string, SongSlot> = {
-  saria: {
-    id: "saria",
-    title: "Saria's Song",
-    game: "The Legend of Zelda: Ocarina of Time",
-    search: "saria's song piano midi",
-    motif: { midi: 65, steps: [4, 6, 0, 4, 6] },
-    motifName: "Fá, Lá, Si",
-  },
-}
+export const SLOTS: Record<string, SongSlot> = {}
 
 /** The "Músicas" list, easiest first. `lesson` is where it is taught. */
-export const SONGS: { piece: Piece; level: 1 | 2 | 3; lesson: string }[] = [
+const repertoire: { piece: Piece; level: 1 | 2 | 3; lesson: string; published?: boolean }[] = [
   { piece: ODE, level: 1, lesson: "primeira-melodia" },
   { piece: NINAR, level: 1, lesson: "compasso-3" },
   { piece: ESTRELINHA, level: 1, lesson: "mudar-posicao" },
@@ -260,3 +241,5 @@ export const SONGS: { piece: Piece; level: 1 | 2 | 3; lesson: string }[] = [
   { piece: CLAREIRA, level: 2, lesson: "floresta" },
   { piece: KOROBEINIKI, level: 3, lesson: "tom-menor" },
 ]
+
+export const SONGS = repertoire.filter(song => song.published !== false)

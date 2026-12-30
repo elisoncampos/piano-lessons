@@ -1,3 +1,4 @@
+import { hiddenMusic } from "@/content/visibility"
 import {
   ArrowRightIcon,
   BrainIcon,
@@ -41,7 +42,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useHideDock } from "@/store/keyboard-view"
 import { keyboardRange, useSettings } from "@/store/settings"
-import { useSongs } from "@/store/songs"
+import { useVisibleSongs, useSongs } from "@/store/songs"
 import { useTeacher } from "@/store/teacher"
 
 const icons = [TimerIcon, RefreshCwIcon, SparklesIcon, ListMusicIcon, BrainIcon, Repeat2Icon]
@@ -51,13 +52,13 @@ const muted = "text-sm text-muted-foreground"
 export function TeacherPage() {
   const navigate = useNavigate()
   const library = useLibrary()
-  const saved = useSongs((s) => s.songs)
+  const saved = useVisibleSongs()
   const last = useSongs((s) => s.lastSong)
   const preferred = useSongs((s) => (s.lastSong ? s.practice[s.lastSong]?.hands : undefined))
   const { goal: savedGoal, profiles, choose, newSession } = useTeacher()
   const { pathname, search, hash } = useLocation()
   const chosen = useMemo(
-    () => goalFromLink(pathname, new URLSearchParams(search)) ?? savedGoal,
+    () => goalFromLink(pathname, new URLSearchParams(search)) ?? (savedGoal?.kind === "song" && hiddenMusic(savedGoal.id) ? null : savedGoal),
     [pathname, search, savedGoal]
   )
   const { notation, keyboardSize, chordStyle } = useSettings()
@@ -125,6 +126,7 @@ export function TeacherPage() {
     .filter(
       (p) =>
         p.history.length > 0 &&
+        !hiddenMusic(p.title) &&
         goalKey(p.goal) !== key &&
         (p.goal.kind !== "song" || choices.some((c) => p.goal.kind === "song" && c.piece.id === p.goal.id))
     )

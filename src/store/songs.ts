@@ -1,3 +1,5 @@
+import { useMemo } from "react"
+import { hiddenMusic } from "@/content/visibility"
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import { guestStorage } from "./guest"
@@ -53,7 +55,7 @@ interface SongsState {
   songs: SavedSong[]
   /** fewest wrong notes per song id (any hand) */
   best: Record<string, number>
-  /** the file a lesson uses for a game song, by slot ("saria" → song id) */
+  /** the file a lesson uses for a game song, by slot */
   lessonSongs: Record<string, string>
   practice: Record<string, SongPractice>
   /** best full runs, by scoreKey() */
@@ -116,6 +118,13 @@ export const useSongs = create<SongsState>()(
     }
   )
 )
+
+/** Keep personal files intact when a catalog entry is withdrawn. */
+export function useVisibleSongs() {
+  const songs = useSongs(s => s.songs)
+  return useMemo(() => songs.filter(({piece, fileName}) =>
+    !hiddenMusic(piece.id, piece.title, piece.credit, piece.about, fileName)), [songs])
+}
 
 /** The imported file a lesson slot points to, if any. */
 export function useLessonSong(slot: string | undefined): SavedSong | undefined {

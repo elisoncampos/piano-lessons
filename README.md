@@ -1,6 +1,6 @@
 # Diatônica — piano no seu teclado MIDI
 
-Aulas de piano para quem nunca tocou e quer chegar nas músicas de videogame (Zelda, Chrono, Final Fantasy, Dragon Quest, Ys).
+Aulas de piano para quem quer aprender desde as primeiras notas e montar seu repertório.
 Uma coisa por vez: o teclado na tela acende a próxima tecla, mostra o dedo e espera você acertar.
 
 React + Vite + shadcn/ui (Base UI) + Tailwind. O piano funciona no navegador. A API Node com SQLite salva o progresso de quem cria uma conta.
@@ -70,7 +70,7 @@ TONICA_ORIGIN=https://piano.example.com TONICA_DB=/srv/tonica/data/study.sqlite 
 
 - **Aprender** — 28 aulas. As cinco primeiras levam da postura até a primeira música, com demonstração, prática e desafio de memória.
 - **Partitura** — quatro aulas guiadas de leitura, incluídas nas 28. Comece pela clave de Sol, aprenda a contar durações e pausas e avance para a clave de Fá e as duas mãos.
-- **Músicas** — peças para tocar nota por nota, com uma mão ou as duas, e 57 músicas de Zelda: Ocarina of Time. Você também pode importar um arquivo MIDI, e ele vira uma aula.
+- **Músicas** — peças para tocar nota por nota, com uma mão ou as duas. Você também pode importar um arquivo MIDI, e ele vira uma aula.
 - **Tocar livre** — reconhece o acorde que você toca (com inversão e baixo) e mostra o grau de cada nota.
 - **Técnica** reúne Acordes, Escalas e Desafios.
 
@@ -116,20 +116,11 @@ Use **Tutor 3D** acima do teclado, o ícone de mão nas músicas ou as configura
 
 O Three.js anima uma cópia local do modelo [generic-hand do WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets/profiles/generic-hand), com malha suavizada e a mão direita espelhada para a esquerda. Veja a [licença MIT do modelo](public/models/hand/LICENSE.md).
 
-### Sobre as músicas dos jogos
+### Visibilidade do repertório
 
-As músicas de **Zelda: Ocarina of Time** (de Koji Kondo, da Nintendo) vêm na pasta `midi/`, em arranjos para piano feitos por fãs.
-O nome de cada arquivo diz quem arranjou e de onde veio: NinSheetMusic, BitMidi ou o site do Olimar12345.
-A aula de **Saria's Song** usa o arquivo dessa pasta, ou outro MIDI que você trouxer: o app acha o começo dela, passa para Fá e pula a introdução.
+Organize os arquivos em `midi/Coleção/Música - Arranjador [Fonte].mid`. Só o título é obrigatório.
+Em `midi/catalog.ts`, use `published: false` para ocultar uma coleção ou um arquivo específico pelo caminho relativo à pasta `midi/`. A regra da coleção prevalece. Para peças internas, a mesma flag em `repertoire` de `src/content/pieces.ts` controla a presença no menu de músicas. Reinicie o servidor de desenvolvimento ou publique outra versão para aplicar a alteração. O build ignora arquivos ocultos antes de gerar os recursos do site. As regras de publicação não removem os arquivos do repositório nem apagam o progresso dos alunos.
 
-Para pôr mais músicas, coloque os arquivos numa pasta dentro de `midi/`, uma pasta por jogo:
-
-```
-midi/Zelda - Ocarina of Time/Song of Storms - G-Han [NinSheetMusic].mid
-```
-
-Cada pasta vira uma seção da lista de músicas (`Zelda - Ocarina of Time` aparece como “Zelda: Ocarina of Time”), da mais fácil para a mais difícil.
-O nome do arquivo diz a música, quem fez o arranjo e de onde veio; só a música é obrigatória.
 O app adivinha as mãos e deixa uma nota por vez em cada mão, como na importação.
 Arquivo MIDI não traz dedilhado, então o app calcula um para cada mão, nessas músicas e nas que você importar: mantém a mão numa posição de cinco dedos enquanto a melodia deixa, passa o polegar nas escalas, tira o polegar das teclas pretas e muda a mão de lugar nas pausas (`src/lib/music/auto-fingering.ts`).
 Os arquivos só são baixados quando a lista de músicas (ou a aula que usa um deles) abre.

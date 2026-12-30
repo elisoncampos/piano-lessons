@@ -9,23 +9,7 @@ import {
 } from "@/lib/midi/smf"
 import type { Piece } from "@/lib/music/melody"
 
-/**
- * Game songs that come with the app: MIDI files in `midi/<collection>/` at the project
- * root. Each file becomes a song in the list, with the hands guessed and one note at a
- * time per hand, like a file imported with the defaults.
- *
- * File names say what the song is: "Song of Storms - G-Han [NinSheetMusic].mid" is the
- * song, who arranged it and where it came from. The folder "Zelda - Ocarina of Time"
- * shows as "Zelda: Ocarina of Time".
- *
- * The files are served on their own and fetched the first time a screen asks for them,
- * so the rest of the app doesn't wait for half a megabyte of songs.
- */
-const FILES = import.meta.glob<string>("/midi/*/*.{mid,midi}", {
-  query: "?url",
-  import: "default",
-  eager: true,
-})
+import { files as FILES } from "virtual:published-midi"
 
 export interface LibrarySong {
   piece: Piece
@@ -82,7 +66,7 @@ export function useLibrary(): LibrarySong[] | null {
   return value
 }
 
-/** The song a lesson asks for, found by its title ("Saria's Song"). */
+/** The song a lesson asks for, found by its title. */
 export function songTitled(list: LibrarySong[] | null, title: string) {
   return list?.find((s) => slug(s.piece.title) === slug(title))
 }

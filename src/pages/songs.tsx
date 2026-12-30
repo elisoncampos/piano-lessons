@@ -10,7 +10,7 @@ import { SONGS } from "@/content/pieces"
 import { useSongPractice } from "@/hooks/use-song-practice"
 import { focusRangeFor, type Piece } from "@/lib/music/melody"
 import { useFocusKeyboard } from "@/store/keyboard-view"
-import { useSongs } from "@/store/songs"
+import { useVisibleSongs } from "@/store/songs"
 
 /** The song list: pick a song and how to play it. */
 export function SongsPage() {
@@ -20,7 +20,7 @@ export function SongsPage() {
 /** One song, the whole screen for it. */
 export function SongPage() {
   const { id = "" } = useParams()
-  const saved = useSongs((s) => s.songs.find((x) => x.piece.id === id))
+  const saved = useVisibleSongs().find((x) => x.piece.id === id)
   const library = useLibrary()
   const piece =
     SONGS.find((x) => x.piece.id === id)?.piece ?? library?.find((x) => x.piece.id === id)?.piece ?? saved?.piece
