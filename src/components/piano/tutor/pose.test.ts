@@ -8,6 +8,7 @@ import { chordTutor, scaleTutor, type TutorNote } from "@/lib/music/tutor"
 import { createHand } from "./hand"
 import { applyTouches, FingerMotion } from "./motion"
 import { handPose } from "./pose"
+import { interpolate } from "./renderer"
 
 const layout = {
   keyW: 32,
@@ -38,6 +39,33 @@ async function loadRig() {
 }
 
 describe("3D hand placement", () => {
+  it("moves the palm and all three fingertips together from C to Am", async () => {
+    const { model, bones } = await loadRig()
+    const centers = new Map([57, 59, 60, 62, 64, 65, 67].map((midi, i) => [midi, i + 0.5]))
+    const keyboard = { ...layout, centers, keyW: 49, height: 152 }
+    for (const hand of ["left", "right"] as const) {
+      const motion = new FingerMotion()
+      const chord = (held: number[], time: number) => {
+        motion.update({ ...keyboard, notes: chordTutor(held, hand), held }, time)
+        return handPose(hand, motion.sample(time).notes, [], keyboard)!
+      }
+      const from = chord([60, 64, 67], 0)
+      const target = chord([57, 60, 64], 2400)
+      for (let ms = 0; ms <= 160; ms += 10) {
+        const t = Math.min(ms / 130, 1)
+        const pose = interpolate(from, target, t * t * (3 - 2 * t), keyboard.keyW)
+        const { touches } = motion.sample(2400 + ms)
+        model.update(applyTouches(pose, target, touches, keyboard.keyW), keyboard.keyW, keyboard.height)
+        for (const { midi, finger } of chordTutor([57, 60, 64], hand)) {
+          const tip = bones[finger * 5 - 1].getWorldPosition(new Vector3())
+          const destination = centers.get(midi)! * keyboard.keyW
+          expect(tip.x).toBeCloseTo(destination + pose.center - target.center, 1)
+        }
+      }
+    }
+    model.dispose()
+  })
+
   it("keeps thumb segments rigid and leaves room to flex on contact and at rest", async () => {
     const { model, bones } = await loadRig()
     const segments = [1, 2, 3].map((i) => bones[i].position.distanceTo(bones[i + 1].position))

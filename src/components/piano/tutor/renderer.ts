@@ -7,7 +7,7 @@ import { createHand } from "./hand"
 import { applyTouches, FingerMotion, fingertipTravel, type Frame, keyTravel } from "./motion"
 import { handPose, type Pose } from "./pose"
 
-function interpolate(from: Pose, to: Pose, t: number, keyW: number): Pose {
+export function interpolate(from: Pose, to: Pose, t: number, keyW: number): Pose {
   const lerp = (a: number, b: number) => a + (b - a) * t
   const arc = Math.sin(Math.PI * t)
   const travel = Math.abs(to.center - from.center) / keyW
