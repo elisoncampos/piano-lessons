@@ -1,3 +1,4 @@
+import { LoadingBar } from "@/components/layout/loading-bar"
 import { lazy, Suspense, type ReactNode } from "react"
 import { createBrowserRouter, useSearchParams, Navigate, RouterProvider, useParams } from "react-router"
 
@@ -20,7 +21,7 @@ const StudyPlan = lazy(() => import("@/pages/teacher").then((m) => ({ default: m
 function PracticeArea({ children }: { children: ReactNode }) {
   const [query] = useSearchParams()
   return query.has("plano") ? (
-    <Suspense fallback={<p className="p-8 text-center">Preparando o treino…</p>}>
+    <Suspense fallback={<LoadingBar />}>
       <StudyPlan key={query.toString()} />
     </Suspense>
   ) : (
@@ -46,7 +47,7 @@ const router = createBrowserRouter([
       { path: "aprender", element: <LearnPage /> },
       {
         path: "nivel",
-        hydrateFallbackElement: <div className="p-8 text-center">Preparando o teste…</div>,
+        hydrateFallbackElement: <LoadingBar />,
         lazy: async () => ({ Component: (await import("@/pages/guided-lesson")).PlacementPage }),
       },
       { path: "licao/:id", element: <LessonPage /> },

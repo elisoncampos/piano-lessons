@@ -1,3 +1,4 @@
+import { LoadingBar } from "@/components/layout/loading-bar"
 import {
   ArrowDownIcon,
   ArrowLeftIcon,
@@ -776,6 +777,6 @@ export function LessonPage() {
     )
   }
   const unit=foundationFor(lesson.id)
-  if(unit)return <Suspense fallback={<p className="p-8 text-center">Preparando a aula…</p>}><GuidedLesson key={lesson.id} unit={unit}/></Suspense>
+  if(unit)return <Suspense fallback={<LoadingBar />}><GuidedLesson key={lesson.id} unit={unit}/></Suspense>
   return <LessonPlayer key={lesson.id} lesson={lesson} />
 }

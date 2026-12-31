@@ -13,15 +13,29 @@ export const staticSite = import.meta.env.VITE_TONICA_STATIC === "1"
 
 type Status = "guest" | "synced" | "saving" | "offline" | "conflict" | "expired"
 interface State {
+  checkingSession: boolean
   user: User | null
   status: Status
   message: string
   code?: string
 }
-export const useAccount = create<State>(() => ({ user: null, status: "guest", message: "" }))
+export const useAccount = create<State>(() => ({ checkingSession: !staticSite, user: null, status: "guest", message: "" }))
 export function useAdmin() {
   return useAccount(s => s.user?.admin === true && s.status !== "expired")
 }
+// Only a hint for the public homepage. Access always depends on the server session.
+const sessionHint = "diatonica-returning"
+export const returning = !staticSite && read<number>(sessionHint) === 1
+
+function rememberSession(active: boolean) {
+  try {
+    if (active) localStorage.setItem(sessionHint, "1")
+    else localStorage.removeItem(sessionHint)
+  } catch {
+    // Storage is optional for the startup animation.
+  }
+}
+
 const update = useAccount.setState
 const state = useAccount.getState
 class ApiError extends Error {
@@ -154,6 +168,7 @@ function apply(session: Session, restore: boolean) {
     useTeacher.setState({ ...useTeacher.getInitialState(), ...data?.teacher }, true)
     useSongs.setState({ ...useSongs.getInitialState(), ...data?.songs, ...midi }, true)
     useJournal.setState({ journal: data?.journal ?? newJournal(), target: user.target })
+    rememberSession(true)
     update({ user, status: pending ? "saving" : "synced", message: "", code: session.code ?? state().code })
   } finally {
     applying = false
@@ -236,6 +251,7 @@ export async function initialize() {
   try {
     const session = await request<Session>("session")
     if (session.user) apply(session, true)
+    else rememberSession(false)
   } catch {
     update({ message: "Sem conexão com as contas. Verifique sua conexão e tente entrar novamente." })
   }
@@ -266,6 +282,7 @@ export async function initialize() {
     else void refresh()
   })
   if (channel) channel.onmessage = () => location.reload()
+  update({ checkingSession: false })
 }
 
 export async function authenticate(
@@ -307,6 +324,7 @@ export async function exitAccount(password?: string) {
     await request("logout", { id })
   }
   channel?.postMessage("change")
+  rememberSession(false)
   location.replace("/conta")
 }
 export async function resolveConflict(useLocal: boolean) {

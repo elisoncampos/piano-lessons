@@ -316,3 +316,36 @@ html[data-vt="theme"]::view-transition-new(root) { animation: 680ms cubic-bezier
 .piano-bed:has([data-tutor="ready"]) [data-midi]:not([data-black]) > span {
   z-index: 25;
 }
+
+/* Fast navigations finish before the bar becomes visible. */
+.route-loading {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  animation: loading-appear 160ms 300ms backwards;
+}
+.route-loading::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 36%;
+  border-radius: 0 0 3px 3px;
+  background: #ffb400;
+  animation: loading-travel 1.4s 300ms ease-in-out infinite;
+}
+@keyframes loading-appear {
+  from { opacity: 0; }
+}
+@keyframes loading-travel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(280%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loading::before {
+    width: 100%;
+    animation: none;
+  }
+}

@@ -2,7 +2,8 @@ import { ChartNoAxesCombinedIcon, CloudAlertIcon } from "lucide-react"
 import { useEffect } from "react"
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router"
 
-import { staticSite, useAccount } from "@/store/account"
+import { LoadingBar } from "./loading-bar"
+import { returning, staticSite, useAccount } from "@/store/account"
 import { useJournal } from "@/store/journal"
 import { points } from "../../../shared/journey"
 import { KeyboardDock } from "@/components/piano/keyboard-dock"
@@ -106,7 +107,8 @@ export function AppShell() {
   const here = navIndex(pathname)
   const active = pathname.startsWith("/licao/") || pathname === "/nivel" ? Math.max(0, here) : here
   const accountPage = pathname === "/conta" || pathname === "/progresso"
-  const { status, message, user, code } = useAccount()
+  const { status, message, user, code, checkingSession } = useAccount()
+  if (checkingSession && (pathname !== "/" || returning)) return <LoadingBar />
   const signedIn = !!user && status !== "expired"
   if (!signedIn && pathname !== "/" && pathname !== "/conta") {
     return <Navigate to="/conta" replace state={{ from: pathname + location.search + location.hash }} />
