@@ -4,7 +4,11 @@ import { SkinnedMesh, Vector3 } from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { describe, expect, it } from "vitest"
 
-import { chordTutor, scaleTutor, type TutorNote } from "@/lib/music/tutor"
+import { ODE } from "@/content/pieces"
+import { SongGame } from "@/lib/game/song-game"
+import { runFingering } from "@/lib/music/fingering"
+import { buildScale, scaleRun } from "@/lib/music/scales"
+import { chordTutor, melodyTutor, suggestedFingers, scaleTutor, type TutorNote } from "@/lib/music/tutor"
 import { createHand } from "./hand"
 import { applyTouches, FingerMotion } from "./motion"
 import { handPose } from "./pose"
@@ -39,6 +43,102 @@ async function loadRig() {
 }
 
 describe("3D hand placement", () => {
+  it("aligns the song player's selected hands at each attack", async () => {
+    const { model, bones } = await loadRig()
+    const centers = new Map(
+      Array.from({ length: 37 }, (_, i) => i + 36)
+        .filter((m) => [0, 2, 4, 5, 7, 9, 11].includes(m % 12))
+        .map((m, i) => [m, i + 0.5])
+    )
+    const audio = {
+      now: () => 0,
+      latency: () => 0,
+      schedule() {},
+      click() {},
+      stopScheduled() {},
+    }
+    for (const hands of ["left", "right", "both"] as const) {
+      const game = new SongGame({ ...ODE, mode: "listen", hands, audio })
+      const motion = new FingerMotion()
+      game.play(0)
+      const mine = ODE.notes.filter((n) => hands === "both" || n.hand === hands)
+      for (const at of new Set(mine.map((n) => n.at).sort((a, b) => a - b))) {
+        const now = ((at - game.startPos) * 60000) / ODE.bpm
+        game.tick(now)
+        const notes = game.tutorNotes()
+        const frame = { ...layout, centers, notes, held: [] }
+        motion.update(frame, now)
+        const sample = motion.sample(now + 160)
+        for (const { hand, midi } of mine.filter((n) => n.at === at)) {
+          const target = notes.find((n) => n.midi === midi && n.hand === hand)
+          expect(target?.state).toBe("down")
+          const pose = handPose(hand, sample.notes, [], frame, frame)!
+          model.update(applyTouches(pose, pose, sample.touches, layout.keyW), layout.keyW, layout.height)
+          const tip = bones[target!.finger * 5 - 1].getWorldPosition(new Vector3())
+          expect(tip.x).toBeCloseTo(centers.get(midi)! * layout.keyW, 1)
+        }
+      }
+    }
+    model.dispose()
+  })
+
+  it("keeps both scales on their keys through independent thumb turns in practice and playback", async () => {
+    const { model, bones } = await loadRig()
+    const scale = buildScale(0, "major")
+    const run = scaleRun(scale.type, "updown")
+    const hands = ["left", "right"] as const
+    const steps = run.map((semitones, at) =>
+      hands.map((hand) => ({
+        hand,
+        at,
+        dur: 1,
+        midi: (hand === "left" ? 48 : 60) + semitones,
+        finger: runFingering(suggestedFingers(scale, hand), "updown")![at],
+      }))
+    )
+    const centers = new Map(
+      run.slice(0, 8).flatMap(
+        (s, i) =>
+          [
+            [48 + s, i],
+            [60 + s, i + 7],
+          ] as [number, number][]
+      )
+    )
+    for (const playing of [false, true]) {
+      const motion = new FingerMotion()
+      const turns = []
+      for (const [i, step] of steps.entries()) {
+        const notes = melodyTutor(step, 0, playing, steps[i + 1])
+        const frame = {
+          ...layout,
+          centers,
+          notes,
+          held: playing ? [] : step.map((n) => n.midi),
+        }
+        motion.update(frame, i * 400)
+        const sample = motion.sample(i * 400 + 190)
+        for (const { hand, finger, midi, passTo } of notes) {
+          const pose = handPose(hand, sample.notes, [], frame, frame)!
+          if (passTo) {
+            expect(pose.tuck).toBeGreaterThan(0)
+            turns.push([hand, midi, passTo.midi])
+          }
+          model.update(applyTouches(pose, pose, sample.touches, layout.keyW), layout.keyW, layout.height)
+          const tip = bones[finger * 5 - 1].getWorldPosition(new Vector3())
+          expect(tip.x).toBeCloseTo(centers.get(midi)! * layout.keyW, 1)
+        }
+      }
+      expect(turns).toEqual([
+        ["right", 64, 65],
+        ["left", 55, 57],
+        ["left", 57, 55],
+        ["right", 65, 64],
+      ])
+    }
+    model.dispose()
+  })
+
   it("moves the palm and all three fingertips together from C to Am", async () => {
     const { model, bones } = await loadRig()
     const centers = new Map([57, 59, 60, 62, 64, 65, 67].map((midi, i) => [midi, i + 0.5]))

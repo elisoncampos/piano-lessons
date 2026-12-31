@@ -33,10 +33,28 @@ export function chordTutor(notes: number[], hand: Hand = "right"): TutorNote[] {
   })
 }
 
-export function melodyTutor(notes: MelodyNote[], offset = 0, playing = false): TutorNote[] {
-  return notes.flatMap(({ midi, hand, finger, at }) =>
-    finger ? [{ midi: midi + offset, hand, finger, ...(playing ? { state: "down" as const, onset: at } : {}) }] : []
-  )
+export function melodyTutor(notes: MelodyNote[], offset = 0, playing = false, next: MelodyNote[] = []): TutorNote[] {
+  const targets: TutorNote[] = []
+  for (const { midi, hand, finger, at, dur } of notes) {
+    if (!finger) continue
+    const target: TutorNote = { midi: midi + offset, hand, finger }
+    if (playing) {
+      target.state = "down"
+      target.onset = at
+    }
+    // Each hand can cross independently, even when both play the same beat.
+    const following = next.filter((n) => n.hand === hand)
+    if (
+      following.length === 1 &&
+      following[0].at <= at + dur + 1e-6 &&
+      notes.filter((n) => n.hand === hand).length === 1
+    ) {
+      const pass = thumbPass(target, following[0].midi + offset, following[0].finger)
+      if (pass) target.passTo = pass
+    }
+    targets.push(target)
+  }
+  return targets
 }
 
 /** Keep a sustained part under the resting hand, without asking for another attack. */

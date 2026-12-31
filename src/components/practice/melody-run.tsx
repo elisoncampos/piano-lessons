@@ -76,7 +76,8 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
       for (const n of sounding)
         marks[n.midi + offset] = { tone: "next", label: name(n.midi, notation), finger: n.finger }
       const mine = sounding.filter((n) => hands === "both" || n.hand === hands)
-      return { marks, tutor: melodyTutor(mine, offset, true), judgePcs: null }
+      const next = steps.find((s) => s.at > beat)
+      return { marks, tutor: melodyTutor(mine, offset, true, next?.notes), judgePcs: null }
     }
     if (!step) return { marks, tutor: [], judgePcs: null }
     steps[judge.index + 1]?.notes.forEach((n) => (marks[n.midi + offset] = { tone: "scale" }))
@@ -89,7 +90,7 @@ export function MelodyRun({ piece, notes: notesIn, hands, speed = 1, onComplete,
         })
     )
     const prev = steps[judge.index - 1]?.notes ?? []
-    const tutor = melodyTutor(step.notes, offset)
+    const tutor = melodyTutor(step.notes, offset, false, steps[judge.index + 1]?.notes)
     for (const n of tutor) {
       if (judge.got.includes(n.midi - offset)) n.state = "rest"
     }
