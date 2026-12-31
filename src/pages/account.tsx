@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import {
   authenticate,
   changePassword,
+  checkSession,
   editProfile,
   exitAccount,
   exportData,
@@ -201,6 +202,7 @@ function Access() {
   const next = useNavigate()
   const target = useJournal((s) => s.target)
   const message = useAccount((s) => s.message)
+  const sessionError = useAccount((s) => s.sessionError)
   if (staticSite) {
     return (
       <AccessFrame>
@@ -241,6 +243,14 @@ function Access() {
           </Link>
         </p>
       </div>
+      {sessionError && (
+        <div role="status" className="mb-5 text-sm text-muted-foreground">
+          {sessionError}{" "}
+          <button type="button" className={link} onClick={() => void checkSession()}>
+            Verificar sessão novamente
+          </button>
+        </div>
+      )}
       {message && <p className="mb-3 text-sm text-amber-600">{message}</p>}
       <Submit
         key={mode}

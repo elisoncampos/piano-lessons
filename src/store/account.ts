@@ -14,6 +14,7 @@ export const staticSite = import.meta.env.VITE_TONICA_STATIC === "1"
 type Status = "guest" | "synced" | "saving" | "offline" | "conflict" | "expired"
 interface State {
   checkingSession: boolean
+  sessionError?: string
   user: User | null
   status: Status
   message: string
@@ -56,12 +57,16 @@ async function request<T>(
     headers: body ? { "Content-Type": "application/json" } : headers,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(path === "session" ? 5000 : 15000),
-  }).catch(() => {
-    throw new ApiError(0, "Sem conexão com o servidor. Tente novamente.")
+  }).catch((error) => {
+    if (error?.name === "TimeoutError") throw new ApiError(408, "O servidor demorou para responder.")
+    throw new ApiError(0, "Não foi possível acessar o servidor de contas.")
   })
-  if (!response.headers.get("content-type")?.includes("application/json"))
-    throw new ApiError(0, "O servidor de contas está indisponível.")
-  const data = await response.json()
+  const invalidResponse = () =>
+    new ApiError(response.ok ? 502 : response.status, "O servidor de contas está indisponível.")
+  if (!response.headers.get("content-type")?.includes("application/json")) throw invalidResponse()
+  const data = await response.json().catch(() => {
+    throw invalidResponse()
+  })
   if (!response.ok) throw new ApiError(response.status, data.error)
   return data
 }
@@ -240,6 +245,41 @@ async function refresh(): Promise<void> {
   }
 }
 
+async function readSession() {
+  const session = await request<Session | { user: null }>("session")
+  if (!session || typeof session !== "object" || !("user" in session)) {
+    throw new ApiError(502, "Resposta de sessão inválida.")
+  }
+  return session
+}
+
+// Only retry the initial read. Never replay a login, registration or progress write.
+export async function checkSession() {
+  if (staticSite || state().user) return
+  update({ checkingSession: true, sessionError: undefined })
+  try {
+    const session = await readSession().catch(async (error) => {
+      if (!(error instanceof ApiError) || (error.status !== 0 && error.status !== 408 && error.status < 500))
+        throw error
+      if (!navigator.onLine) throw error
+      await new Promise((resolve) => setTimeout(resolve, 350))
+      return readSession()
+    })
+    if (session.user) apply(session, true)
+    else rememberSession(false)
+  } catch (error) {
+    const status = error instanceof ApiError ? error.status : undefined
+    let sessionError = "Não foi possível recuperar sua sessão. Você pode entrar novamente."
+    if (status === 403) sessionError = "A sessão só pode ser consultada no endereço oficial da Diatônica."
+    else if (status === 408) sessionError = "A consulta da sessão demorou demais."
+    else if (status && status >= 500) sessionError = "O serviço de contas está temporariamente indisponível."
+    else if (!navigator.onLine) sessionError = "Você está offline. Reconecte-se para acessar sua conta."
+    update({ sessionError })
+  } finally {
+    update({ checkingSession: false })
+  }
+}
+
 export async function initialize() {
   try {
     seedGuest()
@@ -248,13 +288,7 @@ export async function initialize() {
   }
   // Static previews have no account endpoints and cannot open lessons.
   if (staticSite) return
-  try {
-    const session = await request<Session>("session")
-    if (session.user) apply(session, true)
-    else rememberSession(false)
-  } catch {
-    update({ message: "Sem conexão com as contas. Verifique sua conexão e tente entrar novamente." })
-  }
+  await checkSession()
   useProgress.subscribe(changed)
   useTeacher.subscribe(changed)
   useJournal.subscribe((s, old) => {
@@ -282,7 +316,6 @@ export async function initialize() {
     else void refresh()
   })
   if (channel) channel.onmessage = () => location.reload()
-  update({ checkingSession: false })
 }
 
 export async function authenticate(
@@ -290,6 +323,7 @@ export async function authenticate(
   fields: Record<string, string>,
   transfer: boolean
 ) {
+  update({ sessionError: undefined })
   const session = await request<Session>(mode, {
     email: fields.email,
     password: fields.password,

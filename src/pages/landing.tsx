@@ -57,9 +57,11 @@ export function LandingPage() {
   }, [signedIn])
   if (signedIn) return <Navigate to="/aprender" replace />
   return (
-    <div className="diatonica landing">
-      <header className="wrap">
-        <Brand className="w-[155px]" />
+    <div className="diatonica landing" id="inicio">
+      <header>
+        <a href="#inicio" aria-label="Diatônica — voltar ao início">
+          <Brand className="w-[155px]" />
+        </a>
         <nav aria-label="Conheça a Diatônica">
           <a href="#aulas">Meu Professor</a>
           <a href="#musicas">Músicas</a>
