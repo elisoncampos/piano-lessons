@@ -8,85 +8,32 @@
   letter-spacing: -0.02em;
   color: #ffbe27;
 }
-.access {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.access-photo {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(42px, 5.6vw, 110px);
-  background:
-    linear-gradient(#060609cc, transparent 33%, #06060955 56%, #060609f2 86%),
-    url("/piano-studio.webp") 85% 50% / cover;
-}
-.access-content {
-  display: flex;
-  align-items: center;
-  padding: 44px 7%;
-  min-width: 0;
-}
-.access input:not([type="checkbox"], [type="radio"]) {
-  background-color: var(--background);
-  border-color: var(--border);
-  border-radius: 10px;
-  height: 46px;
-}
-.access input:focus {
-  border-color: var(--gold);
-}
-.access label:has(:checked) {
-  color: var(--accent-ink);
-}
-.access button[type="submit"],
-.access button.bg-amber-400 {
-  height: 48px;
-  border-radius: 10px;
-  font-size: 15px;
-  background: var(--gold);
-  color: #161007;
-}
-.access button[type="submit"]:hover,
-.access button.bg-amber-400:hover {
-  background: #ffca52;
-}
-@media (max-width: 1023px) {
-  .access {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    align-content: start;
-  }
-  .access-photo {
-    background:
-      linear-gradient(0deg, #09090b77, #09090baa),
-      url("/piano-studio.webp") 62% 50% / cover;
-    padding: 32px 6% 48px;
-  }
-  .access-content {
-    align-items: start;
-    padding: 16px 6% 44px;
-  }
-}
 .diatonica {
   --gold: #ffba19;
-  --accent-ink: #995000;
   --soft: #545459;
   --panel: #fff;
   --lane: #f9f9fa;
   --line: #e8e8ec;
-  --glow: #ffbf44;
-  color: var(--foreground);
-  background: var(--background);
+  --paper: #fff;
+  --action: #ffb400;
+  --action-hover: #ffc333;
+  --ink: #191a1c;
+  --sub: #555961;
+  --tint: #f7f8fa;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--paper);
+  color: var(--ink);
   min-height: 100svh;
 }
 .dark .diatonica {
-  --accent-ink: #ffca58;
   --soft: #bdbdc3;
   --panel: #202024;
   --lane: #18181b;
   --line: #303034;
-  --glow: #91480a;
+  --paper: #131417;
+  --ink: #f7f4eb;
+  --sub: #c9c7c1;
+  --tint: #222225;
   color-scheme: dark;
 }
 .performance-tools {
@@ -188,24 +135,9 @@
   color: #481d00;
 }
 .landing {
-  --paper: #fff;
-  --action: #ffb400;
-  --action-hover: #ffc333;
-  --ink: #191a1c;
-  --sub: #555961;
-  --tint: #f7f8fa;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  background: var(--paper);
-  color: var(--ink);
   overflow: clip;
 }
-.dark .landing {
-  --paper: #131417;
-  --ink: #f7f4eb;
-  --sub: #c9c7c1;
-  --tint: #222225;
-}
-.landing ::selection {
+.diatonica ::selection {
   background: #ffbd22;
   color: #1d1c19;
 }
@@ -724,5 +656,127 @@
   }
   .song-preview p {
     font-size: 14px;
+  }
+}
+
+.access {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding-bottom: clamp(40px, 9svh, 108px);
+}
+.access header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(87%, 1480px);
+  height: clamp(72px, 10svh, 100px);
+  margin: auto;
+}
+.access-content {
+  width: min(430px, 89%);
+  min-width: 0;
+  margin: auto;
+  padding-top: 24px;
+}
+.access-intro {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.access-intro h1 {
+  font-size: clamp(36px, 10vw, 54px);
+  letter-spacing: -0.063em;
+  font-weight: 510;
+  line-height: 1.1;
+}
+.access-intro em {
+  color: inherit;
+  font-size: 1.14em;
+  letter-spacing: -0.04em;
+}
+.access-intro p {
+  color: var(--sub);
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.access-content a {
+  font-weight: 550;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--action);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.access-content a:hover {
+  text-decoration-color: currentColor;
+}
+.access form {
+  gap: 21px;
+}
+.access input:not([type="checkbox"], [type="radio"]) {
+  height: 50px;
+  background: var(--panel);
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 13px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.access input:focus-visible {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 20%, transparent);
+}
+.access fieldset label {
+  padding-block: 11px;
+}
+.access fieldset label:has(:checked) {
+  border-color: var(--action);
+  background: color-mix(in srgb, var(--action) 8%, var(--paper));
+  box-shadow: inset 0 0 0 1px var(--action);
+}
+.access fieldset label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.access :is(button[type="submit"], .access-continue) {
+  background: var(--action);
+  color: #13151a;
+  font-size: 16px;
+  font-weight: 560;
+  border-radius: 99px;
+  height: 52px;
+  gap: 14px;
+  margin-top: 4px;
+}
+.access :is(button[type="submit"], .access-continue):hover {
+  background: var(--action-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .access :is(button[type="submit"], .access-continue) svg {
+    transition: transform 0.45s var(--ease);
+  }
+  .access :is(button[type="submit"], .access-continue):hover svg {
+    transform: translateX(5px);
+  }
+  .access-content {
+    animation: settle 0.55s var(--ease) backwards;
+  }
+}
+@media (max-width: 640px), (max-height: 800px) {
+  .access {
+    padding-bottom: 40px;
+  }
+  .access header {
+    width: 89%;
+    height: 70px;
+  }
+  .access-intro {
+    margin-bottom: 28px;
+  }
+  .access form {
+    gap: 16px;
+  }
+  .access input:not([type="checkbox"], [type="radio"]) {
+    height: 46px;
   }
 }

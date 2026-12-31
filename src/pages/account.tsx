@@ -49,12 +49,14 @@ function Field({
   name,
   type = "text",
   autoComplete,
+  aside,
   value,
 }: {
   label: string
   name: string
   type?: string
   autoComplete?: string
+  aside?: ReactNode
   value?: string
 }) {
   const id = useId()
@@ -62,7 +64,10 @@ function Field({
   const password = type === "password"
   return (
     <div className="grid min-w-0 gap-1.5 text-sm font-medium">
-      <label htmlFor={id}>{label}</label>
+      <div className="flex flex-wrap items-baseline justify-between gap-1">
+        <label htmlFor={id}>{label}</label>
+        {aside}
+      </div>
       <div className="relative">
         <input
           required
@@ -162,56 +167,22 @@ function Submit({
   )
 }
 
-function AccessFrame({
-  children,
-  signup = false,
-  savingCode = false,
-}: {
-  children: ReactNode
-  signup?: boolean
-  savingCode?: boolean
-}) {
-  const logo = <Brand className="w-36 lg:w-[168px]" />
+function AccessFrame({ children, savingCode = false }: { children: ReactNode; savingCode?: boolean }) {
+  const logo = <Brand className="w-[132px] md:w-[155px]" />
   return (
-    <main className="diatonica access">
-      <aside className="access-photo text-white">
-        <div className="flex items-center justify-between">
-          {savingCode ? (
-            logo
-          ) : (
-            <Link to="/" className="self-start" aria-label="Diatônica, página inicial">
-              {logo}
-            </Link>
-          )}
-          <ThemeToggle />
-        </div>
-        <div className="hidden lg:block">
-          <p className="text-[clamp(44px,4.8vw,84px)] leading-[1.05] font-medium tracking-[-.055em]">
-            {signup ? (
-              <>
-                Do primeiro dó
-                <br />
-                <em>à sua música.</em>
-              </>
-            ) : (
-              <>
-                Seu piano,
-                <br />
-                <em>no seu ritmo.</em>
-              </>
-            )}
-          </p>
-          <p className="mt-5 max-w-[370px] text-base leading-relaxed text-zinc-300">
-            {signup
-              ? "Escolha sua meta e comece a tocar com o Meu Professor desde a primeira aula."
-              : "Suas aulas, seu plano de estudo e seu progresso acompanham você em qualquer dispositivo."}
-          </p>
-        </div>
-      </aside>
-      <div className="access-content">
-        <div className="mx-auto w-full max-w-[410px]">{children}</div>
-      </div>
-    </main>
+    <div className="diatonica access">
+      <header>
+        {savingCode ? (
+          logo
+        ) : (
+          <Link to="/" aria-label="Diatônica, página inicial">
+            {logo}
+          </Link>
+        )}
+        <ThemeToggle />
+      </header>
+      <main className="access-content">{children}</main>
+    </div>
   )
 }
 
@@ -242,24 +213,34 @@ function Access() {
     )
   }
   return (
-    <AccessFrame signup={signup}>
-      <h1 className="mb-2 text-[34px] leading-tight font-semibold tracking-[-.045em]">
-        {signup ? "Crie sua conta" : reset ? "Recuperar acesso" : "Entrar na Diatônica"}
-      </h1>
-      <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-        {signup
-          ? "Já tem uma conta? "
-          : reset
-            ? "Use o código que você guardou ao criar a conta ou trocar a senha. "
-            : "Primeira vez aqui? "}
-        <Link
-          className={link + " text-amber-800 dark:text-amber-300"}
-          state={{ from }}
-          to={mode === "login" ? "/conta?cadastro" : "/conta"}
-        >
-          {mode === "login" ? "Criar conta grátis" : "Entrar"}
-        </Link>
-      </p>
+    <AccessFrame>
+      <div className="access-intro">
+        <h1>
+          {signup ? (
+            <>
+              Crie sua <em>conta.</em>
+            </>
+          ) : reset ? (
+            <>
+              Recuperar <em>acesso.</em>
+            </>
+          ) : (
+            <>
+              Entrar na <em>Diatônica.</em>
+            </>
+          )}
+        </h1>
+        <p>
+          {signup
+            ? "Já tem uma conta? "
+            : reset
+              ? "Use o código que você guardou ao criar a conta ou trocar a senha. "
+              : "Primeira vez aqui? "}
+          <Link state={{ from }} to={mode === "login" ? "/conta?cadastro" : "/conta"}>
+            {mode === "login" ? "Criar conta grátis" : reset ? "Voltar ao login" : "Entrar"}
+          </Link>
+        </p>
+      </div>
       {message && <p className="mb-3 text-sm text-amber-600">{message}</p>}
       <Submit
         key={mode}
@@ -274,7 +255,16 @@ function Access() {
         {reset && <Field name="code" label="Código de recuperação" autoComplete="off" />}
         <Field
           name="password"
-          label={reset ? "Nova senha" : signup ? "Senha · mínimo de 10 caracteres" : "Senha"}
+          label={reset ? "Nova senha" : "Senha"}
+          aside={
+            mode === "login" ? (
+              <Link className="text-[13px]" state={{ from }} to="/conta?recuperar">
+                Esqueci a senha
+              </Link>
+            ) : (
+              <span className="text-xs font-normal text-muted-foreground">Mínimo de 10 caracteres</span>
+            )
+          }
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
         />
@@ -297,15 +287,6 @@ function Access() {
               ficam no dispositivo.
             </p>
           </>
-        )}
-        {mode === "login" && (
-          <Link
-            className={link + " justify-self-end text-sm text-muted-foreground"}
-            state={{ from }}
-            to="/conta?recuperar"
-          >
-            Esqueci a senha
-          </Link>
         )}
       </Submit>
     </AccessFrame>
@@ -343,7 +324,7 @@ function Recovery({ code }: { code: string }) {
         </Button>
       </div>
       <Button
-        className={action + " w-full"}
+        className={action + " access-continue w-full"}
         onClick={() => {
           useAccount.setState({ code: undefined })
           navigate(from ?? (query.has("cadastro") ? "/aprender" : "/progresso"), { replace: true })
