@@ -1,3 +1,4 @@
+import { PrivacyButton } from "@/components/analytics"
 import { useId, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
 import {
@@ -182,7 +183,10 @@ function AccessFrame({ children, savingCode = false }: { children: ReactNode; sa
         )}
         <ThemeToggle />
       </header>
-      <main className="access-content">{children}</main>
+      <main className="access-content">
+        {children}
+        <PrivacyButton />
+      </main>
     </div>
   )
 }
@@ -400,6 +404,7 @@ function Profile() {
             Tentar sincronizar
           </Button>
         )}
+        <PrivacyButton />
         <Button className="mt-auto" variant="outline" onClick={exportData}>
           <DownloadIcon /> Exportar progresso
         </Button>

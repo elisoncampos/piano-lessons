@@ -467,26 +467,93 @@
     }
   }
 }
+.landing .menu-trigger,
+#landing-menu,
+.menu-trigger svg:last-child {
+  display: none;
+}
 @media (max-width: 1000px) {
   .landing {
-    --header-height: 102px;
+    --header-height: 68px;
   }
-  .landing header {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: 62px 40px;
-  }
-  .landing nav {
-    grid-area: 2 / 1 / 3 / -1;
-    justify-content: center;
-    gap: clamp(16px, 7vw, 54px);
-    font-size: 13px;
-  }
-  .landing nav a {
-    line-height: 40px;
+  .landing header > nav,
+  .landing .nav-actions > :is(button, a):not(.menu-trigger, .nav-register) {
+    display: none;
   }
   .landing .nav-actions {
-    justify-self: end;
+    gap: 10px;
+    margin-right: -10px;
+  }
+  .landing .menu-trigger {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    border-radius: 50%;
+  }
+  .menu-trigger:has(+ :popover-open) svg:first-child {
+    display: none;
+  }
+  .menu-trigger:has(+ :popover-open) svg:last-child {
+    display: block;
+  }
+  #landing-menu:popover-open {
+    display: block;
+    position: fixed;
+    inset: calc(var(--header-height) + 8px) max(12px, 4vw) auto auto;
+    margin: 0;
+    width: min(360px, 92vw);
+    max-height: calc(100dvh - var(--header-height) - 24px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 16px 48px #0002, 0 4px 12px #0001;
+    padding: 8px 20px;
+    font-size: 16px;
+  }
+  #landing-menu::backdrop {
+    top: var(--header-height);
+    background: rgb(0 0 0 / 18%);
+    backdrop-filter: blur(4px);
+  }
+  #landing-menu nav {
+    display: grid;
+    gap: 0;
+  }
+  #landing-menu a,
+  .menu-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+  }
+  #landing-menu nav a {
+    border-bottom: 1px solid var(--line);
+  }
+  #landing-menu a svg {
+    width: 18px;
+    color: var(--sub);
+  }
+  .menu-account a {
+    gap: 8px;
+    font-weight: 600;
+  }
+  .menu-account button {
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #landing-menu:popover-open {
+      animation: menu-open 220ms var(--ease);
+    }
+    @keyframes menu-open {
+      from { opacity: 0; transform: translateY(-8px); }
+    }
   }
   .spread,
   .faq {
@@ -514,9 +581,6 @@
   }
   .landing header > a svg {
     width: clamp(96px, 28vw, 138px);
-  }
-  .nav-actions {
-    gap: 11px;
   }
   .nav-register {
     padding: 0 13px;
@@ -609,7 +673,7 @@
   }
 }
 @media (max-width: 360px) {
-  .nav-actions {
+  .landing .nav-actions {
     gap: 4px;
   }
   .nav-register {

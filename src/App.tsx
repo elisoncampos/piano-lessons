@@ -1,3 +1,5 @@
+import { Analytics } from "@/components/analytics"
+import { configured } from "@/lib/analytics"
 import { LoadingBar } from "@/components/layout/loading-bar"
 import { lazy, Suspense, type ReactNode } from "react"
 import { createBrowserRouter, useSearchParams, Navigate, RouterProvider, useParams } from "react-router"
@@ -41,7 +43,10 @@ function LegacyLesson() {
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <AppShell />,
+    element: <>
+      {configured && <Analytics />}
+      <AppShell />
+    </>,
     children: [
       { index: true, element: <LandingPage /> },
       { path: "aprender", element: <LearnPage /> },

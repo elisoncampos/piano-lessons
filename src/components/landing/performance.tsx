@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics"
 import { useTheme } from "@/components/theme-provider"
 import { memo, useEffect, useRef, useState } from "react"
 import { useSettings } from "@/store/settings"
@@ -71,7 +72,10 @@ export function Performance() {
         <button
           className="transport"
           aria-label={playing ? "Pausar demonstração" : "Reproduzir demonstração"}
-          onClick={() => setPlaying(!playing)}
+          onClick={() => {
+            track({ name: "demo_control", action: playing ? "pause" : "play" })
+            setPlaying(!playing)
+          }}
         >
           {playing ? <Pause /> : <Play />}
         </button>

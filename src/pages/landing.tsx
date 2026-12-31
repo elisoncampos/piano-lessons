@@ -1,8 +1,10 @@
-import { useEffect } from "react"
+import { PrivacyButton } from "@/components/analytics"
+import { track } from "@/lib/analytics"
+import { useEffect, useRef } from "react"
 import Lenis from "lenis"
 import "lenis/dist/lenis.css"
 import { Link, Navigate } from "react-router"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, ChevronRight, Menu, X } from "lucide-react"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Performance } from "@/components/landing/performance"
 import { HandScene, ReadingScene } from "@/components/landing/lesson-scenes"
@@ -38,6 +40,45 @@ function Signup({ children = "Criar conta grátis" }: { children?: string }) {
   )
 }
 
+const sections = [
+  ["#aulas", "Meu Professor"],
+  ["#musicas", "Músicas"],
+  ["#duvidas", "Dúvidas"],
+] as const
+
+function MobileMenu() {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1001px)")
+    const close = () => panel.current?.hidePopover()
+    desktop.addEventListener("change", close)
+    return () => desktop.removeEventListener("change", close)
+  }, [])
+
+  return (
+    <>
+      <button className="menu-trigger" type="button" popoverTarget="landing-menu" aria-label="Menu de navegação">
+        <Menu aria-hidden="true" />
+        <X aria-hidden="true" />
+      </button>
+      <div id="landing-menu" ref={panel} popover="auto" data-lenis-prevent="">
+        <nav aria-label="Conheça a Diatônica">
+          {sections.map(([href, label]) => (
+            <a key={href} href={href} onClick={() => panel.current?.hidePopover()}>
+              {label}
+              <ChevronRight aria-hidden="true" />
+            </a>
+          ))}
+        </nav>
+        <div className="menu-account">
+          <Link to="/conta">Entrar <ArrowRight aria-hidden="true" /></Link>
+          <ThemeToggle />
+        </div>
+      </div>
+    </>
+  )
+}
+
 export function LandingPage() {
   const signedIn = useAccount((s) => !!s.user && s.status !== "expired")
   useEffect(() => {
@@ -57,15 +98,20 @@ export function LandingPage() {
   }, [signedIn])
   if (signedIn) return <Navigate to="/aprender" replace />
   return (
-    <div className="diatonica landing" id="inicio">
+    <div
+      className="diatonica landing"
+      id="inicio"
+      onClickCapture={(e) => {
+        const href = e.target instanceof Element ? e.target.closest("a")?.getAttribute("href") : null
+        if (href === start || href === "/conta") track({ name: "cta_click", action: href === start ? "register" : "login" })
+      }}
+    >
       <header>
         <a href="#inicio" aria-label="Diatônica — voltar ao início">
           <Brand className="w-[155px]" />
         </a>
         <nav aria-label="Conheça a Diatônica">
-          <a href="#aulas">Meu Professor</a>
-          <a href="#musicas">Músicas</a>
-          <a href="#duvidas">Dúvidas</a>
+          {sections.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
         </nav>
         <div className="nav-actions">
           <ThemeToggle />
@@ -73,6 +119,7 @@ export function LandingPage() {
           <Link className="nav-register" to={start}>
             Criar conta
           </Link>
+          <MobileMenu />
         </div>
       </header>
       <main>
@@ -174,6 +221,7 @@ export function LandingPage() {
       </main>
       <footer className="wrap">
         <Brand />
+        <PrivacyButton />
         <Link to="/conta">Entrar</Link>
       </footer>
     </div>

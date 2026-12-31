@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics"
 import { ArrowLeftIcon, ListIcon, ListMusicIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
@@ -110,6 +111,15 @@ export function GameStage({
 
   const { game, snap } = useSongGame({ notes, hands, mode, bpm: piece.bpm, meter: piece.meter, speed, metronome, onFinish: finish })
   useBareDock()
+
+  const previous = useRef({ game, status: "idle" as typeof snap.status })
+  useEffect(() => {
+    const last = previous.current
+    if (snap.status === "playing" && (last.game !== game || last.status === "idle" || last.status === "done")) {
+      track({ name: "song_start", hands, mode })
+    }
+    previous.current = { game, status: snap.status }
+  }, [game, snap.status, hands, mode])
 
   const auto = useRef(autostart)
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics"
 import { toast } from "sonner"
 import { create } from "zustand"
 import { LESSON_BY_ID } from "@/content/lessons"
@@ -334,6 +335,7 @@ export async function authenticate(
   })
   if (mode === "register" && transfer) saveMidi(session.user.id)
   apply(session, true)
+  if (mode !== "recover") track({ name: mode === "register" ? "sign_up" : "login", method: "email" })
   channel?.postMessage("change")
 }
 export async function editProfile(name: string, target: number) {

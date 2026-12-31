@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics"
 import { useAdmin } from "@/store/account"
 import { useCallback, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
@@ -50,7 +51,10 @@ function SongPlay({ piece }: { piece: Piece }) {
   const [autostart, setAutostart] = useState(() => Boolean((location.state as { autostart?: boolean } | null)?.autostart))
   // Only this visit to this piece. Keep the overlay across a restart or a mode change.
   const [sheet, setSheet] = useState(false)
-  const toggleSheet = useCallback(() => setSheet((shown) => !shown), [])
+  const toggleSheet = useCallback(() => {
+    track({ name: "sheet_toggle", action: sheet ? "hide" : "show" })
+    setSheet(!sheet)
+  }, [sheet])
   const [lo, hi] = focusRangeFor(notes)
   useFocusKeyboard(lo, hi)
 
