@@ -31,6 +31,31 @@ function setup() {
 }
 
 describe("finger motion", () => {
+  it("reassigns shared keys on every frame of C → Am → F → G → C", () => {
+    const centers = new Map([53, 55, 57, 59, 60, 62, 64, 65, 67].map((midi, i) => [midi, i + 0.5]))
+    const chords = [
+      [60, 64, 67],
+      [57, 60, 64],
+      [53, 57, 60],
+      [55, 59, 62],
+      [60, 64, 67],
+    ]
+    for (const hand of ["right", "left"] as const) {
+      const motion = new FingerMotion()
+      for (const [index, held] of chords.entries()) {
+        const notes = chordTutor(held, hand)
+        const now = index * 2400
+        motion.update({ ...frame, centers, notes, held }, now)
+        for (let ms = 0; ms <= 300; ms += 10) {
+          const { notes: current, touches } = motion.sample(now + ms)
+          const assigned = (list: TutorNote[]) => list.map((n) => [n.midi, n.finger, n.hand]).sort()
+          expect(assigned(current)).toEqual(assigned(notes))
+          expect(assigned(touches)).toEqual(assigned(notes))
+        }
+      }
+    }
+  })
+
   it("lifts, strikes and rebounds even when a tap starts and ends between frames", () => {
     const { motion, input } = setup()
     const base = handPose("right", frame.notes, [], frame)!

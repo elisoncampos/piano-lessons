@@ -104,15 +104,27 @@ export class FingerMotion {
       if (!frame.centers.has(midi)) this.strokes.delete(midi)
       else if (!frame.held.includes(midi) && !down.some((n) => n.midi === midi)) this.release(stroke, now)
     }
-    for (const note of frame.notes) {
+    // A shared pitch can change fingers (C–E–G → A–C–E). Decide the
+    // whole assignment before strike() removes conflicting old fingers.
+    const attacks = frame.notes.filter((note) => {
       const current = this.strokes.get(note.midi)
-      if (note.state === "down") {
-        if (!current || current.release !== Infinity || current.note.onset !== note.onset)
-          this.strike(note, now, 0.7)
-      } else if (frame.held.includes(note.midi) && !current && !this.frame?.held.includes(note.midi)) {
-        // Covers a newly selected octave and notes already held at load time.
-        this.strike(note, now, 0.7)
+      const playing = note.state === "down"
+      if (!playing && !frame.held.includes(note.midi)) return false
+      if (
+        current &&
+        note.state !== "rest" &&
+        (current.note.hand !== note.hand || current.note.finger !== note.finger)
+      )
+        return true
+      if (playing) return !current || current.release !== Infinity || current.note.onset !== note.onset
+      return !current && !this.frame?.held.includes(note.midi)
+    })
+    for (const note of attacks) {
+      const previous = this.strokes.get(note.midi)?.note
+      if (previous && (previous.hand !== note.hand || previous.finger !== note.finger)) {
+        this.strokes.delete(note.midi)
       }
+      this.strike(note, now, 0.7)
     }
     this.frame = frame
   }
@@ -161,14 +173,17 @@ export function applyTouches(pose: Pose, target: Pose, touches: Touches, keyW: n
     balance += (weight * (i - 2)) / 2
     const tip = tips[i]
     const key = target.tips[i]
+    // A contact cannot pull one finger ahead of the moving palm. Lower
+    // the pad only as the interpolated hand arrives over the destination.
+    const landed = 1 - ease(Math.abs(tip.x - key.x) / (keyW * 0.45))
     // The 3-D solver uses centimetres of lift. Also project a small arc
     // toward the back of the keyboard so the lift reads from above.
     tips[i] = {
-      x: lerp(tip.x, key.x, contact),
-      y: lerp(tip.y, key.y, contact) + fingertipTravel(keyW, pressure, lift),
-      lift: tip.lift * (1 - contact) + lift - pressure * 0.6,
-      keyHeight: lerp(tip.keyHeight, key.keyHeight, contact),
-      free: tip.free * (1 - contact),
+      x: tip.x,
+      y: lerp(tip.y, key.y, contact * landed) + fingertipTravel(keyW, pressure * landed, lift),
+      lift: tip.lift * (1 - contact * landed) + lift - pressure * landed * 0.6,
+      keyHeight: lerp(tip.keyHeight, key.keyHeight, contact * landed),
+      free: tip.free * (1 - contact * landed),
     }
   }
   return { ...pose, tips, load: clamp(load), balance: balance / Math.max(1, load) }
