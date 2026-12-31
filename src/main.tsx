@@ -6,12 +6,10 @@ import { initialize } from "@/store/account"
 import App from "./App.tsx"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 
-if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark")
-
 void initialize()
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="light">
+    <ThemeProvider defaultTheme="dark">
       <App />
     </ThemeProvider>
   </StrictMode>
