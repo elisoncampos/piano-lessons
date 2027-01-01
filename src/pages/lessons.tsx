@@ -12,7 +12,8 @@ import {
   XIcon,
 } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
-import { Link, useParams } from "react-router"
+import { useParams } from "react-router"
+import { Link } from "@/i18n"
 
 import { chordMarks, fingersByNote, spellingLabels } from "@/components/piano/marks"
 import { MelodyRoll } from "@/components/practice/melody-roll"
@@ -24,7 +25,9 @@ import { SlideLead as Lead, SlideTitle as Title } from "@/components/deck/slide-
 import { Disclosure } from "@/components/music/disclosure"
 import { MidiFilePicker, PartRoles, rolesSummary, type Draft } from "@/components/songs/midi-import"
 import { Button } from "@/components/ui/button"
-import { LESSON_BY_ID, LESSONS, type Lesson, type Show, type Step, type Task } from "@/content/lessons"
+import { lessonById, lessonsFor } from "@/content/catalog"
+import { type Lesson, type Show, type Step, type Task } from "@/content/lessons"
+import { useLocale } from "@/i18n"
 import { songTitled, useLibrary } from "@/content/library"
 import { SLOTS, type SongSlot } from "@/content/pieces"
 import { useNotePreview, usePiecePlayer } from "@/hooks/use-piece-player"
@@ -51,7 +54,7 @@ import { useProgress } from "@/store/progress"
 import { keyboardRange, useSettings } from "@/store/settings"
 import { useLessonSong, useSongs } from "@/store/songs"
 import { chordTutor, melodyTutor, position, scaleTutor, suggestedFingers } from "@/lib/music/tutor"
-import { foundationFor } from "@/content/foundations"
+import { foundationUnit } from "@/content/catalog"
 const GuidedLesson=lazy(()=>import("@/pages/guided-lesson"))
 
 // ------------------------------------------------------------------ visuals
@@ -733,30 +736,41 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
 }
 
 function Finished({ lesson, onRestart }: { lesson: Lesson; onRestart: () => void }) {
+  const locale = useLocale()
+  const LESSONS = lessonsFor(locale)
   const i = LESSONS.findIndex((l) => l.id === lesson.id)
   const next = LESSONS[i + 1]
+  const done = locale === "en" ? "Lesson complete!" : "Lição concluída!"
+  const nextLead =
+    locale === "en"
+      ? next
+        ? `Whenever you’re ready, next up is “${next.title}”.`
+        : "You’ve finished every lesson. Time for free play!"
+      : next
+        ? `Quando quiser, a próxima é “${next.title}”.`
+        : "Você terminou todas as lições. Agora é tocar livre!"
   return (
     <>
       <span className="flex size-16 items-center justify-center rounded-full bg-emerald-500 text-white">
         <CheckIcon className="size-9" />
       </span>
-      <Title>Lição concluída!</Title>
-      <Lead>{next ? `Quando quiser, a próxima é “${next.title}”.` : "Você terminou todas as lições. Agora é tocar livre!"}</Lead>
+      <Title>{done}</Title>
+      <Lead>{nextLead}</Lead>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         {next ? (
           <Button size="xl" nativeButton={false} render={<Link to={`/licao/${next.id}`} />}>
-            Próxima lição <ArrowRightIcon data-icon="inline-end" />
+            {locale === "en" ? "Next lesson" : "Próxima lição"} <ArrowRightIcon data-icon="inline-end" />
           </Button>
         ) : (
           <Button size="xl" nativeButton={false} render={<Link to="/livre" />}>
-            Tocar livre <ArrowRightIcon data-icon="inline-end" />
+            {locale === "en" ? "Free play" : "Tocar livre"} <ArrowRightIcon data-icon="inline-end" />
           </Button>
         )}
         <Button variant="outline" size="xl" nativeButton={false} render={<Link to="/aprender" />}>
-          Ver meu plano
+          {locale === "en" ? "View my plan" : "Ver meu plano"}
         </Button>
         <Button variant="ghost" size="xl" onClick={onRestart}>
-          <RotateCcwIcon data-icon="inline-start" /> Refazer
+          <RotateCcwIcon data-icon="inline-start" /> {locale === "en" ? "Replay" : "Refazer"}
         </Button>
       </div>
     </>
@@ -765,18 +779,26 @@ function Finished({ lesson, onRestart }: { lesson: Lesson; onRestart: () => void
 
 export function LessonPage() {
   const { id = "" } = useParams()
-  const lesson = LESSON_BY_ID[id]
+  const locale = useLocale()
+  const lesson = lessonById(id, locale)
   if (!lesson) {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-start gap-4 px-6 py-16">
-        <h1 className="text-3xl font-semibold">Não achei essa lição.</h1>
+        <h1 className="text-3xl font-semibold">
+          {locale === "en" ? "I couldn’t find that lesson." : "Não achei essa lição."}
+        </h1>
         <Button size="xl" nativeButton={false} render={<Link to="/aprender" />}>
-          Ver as lições
+          {locale === "en" ? "Browse lessons" : "Ver as lições"}
         </Button>
       </div>
     )
   }
-  const unit=foundationFor(lesson.id)
-  if(unit)return <Suspense fallback={<LoadingBar />}><GuidedLesson key={lesson.id} unit={unit}/></Suspense>
+  const unit = foundationUnit(lesson.id, locale)
+  if (unit)
+    return (
+      <Suspense fallback={<LoadingBar />}>
+        <GuidedLesson key={lesson.id} unit={unit} />
+      </Suspense>
+    )
   return <LessonPlayer key={lesson.id} lesson={lesson} />
 }

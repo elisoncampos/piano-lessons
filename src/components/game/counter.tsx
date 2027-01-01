@@ -1,11 +1,17 @@
 import { useLayoutEffect, useRef } from "react"
 
+import { runtimeLocale } from "@/i18n/runtime"
 import { reducedMotion } from "@/lib/motion"
 
+function tag() {
+  return runtimeLocale() === "en" ? "en-US" : "pt-BR"
+}
+
 const FORMAT = {
-  int: (v: number) => Math.round(v).toLocaleString("pt-BR"),
-  fixed1: (v: number) => v.toFixed(1),
-  pct1: (v: number) => `${(v * 100).toFixed(1).replace(".", ",")}%`,
+  int: (v: number) => Math.round(v).toLocaleString(tag()),
+  fixed1: (v: number) => v.toLocaleString(tag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  pct1: (v: number) =>
+    `${(v * 100).toLocaleString(tag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`,
 }
 
 /**

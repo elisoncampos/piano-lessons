@@ -35,10 +35,10 @@ describe("histórico do aluno", () => {
       level: 1 + Math.floor(760 / levelSize),
       total: { perfect: 50, assessed: 51 },
     })
-    expect(stats.badges.filter((b) => b.earned).map((b) => b.title)).toEqual([
-      "Primeira nota",
-      "De memória",
-      "Repertório",
+    expect(stats.badges.filter((b) => b.earned).map((b) => b.id)).toEqual([
+      "firstNote",
+      "memory",
+      "repertoire",
     ])
     expect(journal.recent.length).toBe(40)
   })

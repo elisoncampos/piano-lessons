@@ -1,4 +1,5 @@
 import { useTheme } from "@/components/theme-provider"
+import { useMessages, useT } from "@/i18n"
 import { useEffect, useRef, useState } from "react"
 import { Pause, Play } from "lucide-react"
 import { Piano } from "@/components/piano/piano"
@@ -17,11 +18,11 @@ const chords = [
   [53, 57, 60],
   [55, 59, 62],
 ]
-const fingerNames = ["", "Polegar", "Indicador", "Médio", "Anelar", "Mindinho"]
 
 // The metronome stops when the scene leaves the viewport.
 function usePreview(period: number, steps: number) {
   const ref = useRef<HTMLDivElement>(null)
+  const m = useMessages()
   const [playing, setPlaying] = useState(() => !reducedMotion())
   const [step, setStep] = useState(0)
   useEffect(() => {
@@ -40,7 +41,7 @@ function usePreview(period: number, steps: number) {
   const control = (
     <button
       className="preview-control"
-      aria-label={playing ? "Pausar animação" : "Iniciar animação"}
+      aria-label={playing ? m.landing.pauseDemo : m.landing.playDemo}
       onClick={() => setPlaying(!playing)}
     >
       {playing ? <Pause /> : <Play />}
@@ -55,13 +56,16 @@ export function HandScene({ harmony = false }: { harmony?: boolean }) {
     harmony ? chords.length : exercise.notes.length
   )
   const notation = useSettings((s) => s.notation)
-  const label = (m: number) => formatNote(neutralSpelling(m), notation)
+  const m = useMessages()
+  const t = useT()
+  const fingers = ["", m.landing.fingerThumb, m.landing.fingerIndex, m.landing.fingerMiddle, m.landing.fingerRing, m.landing.fingerPinky]
+  const label = (midi: number) => formatNote(neutralSpelling(midi), notation)
   const note = exercise.notes[step % exercise.notes.length]
   const notes = harmony ? chords[step] : [note.midi]
   return (
     <div className="practice-view" ref={ref}>
       <div className="scene-bar">
-        {harmony ? "Acordes · Mão direita" : "Meu Professor · Mão direita"}
+        {harmony ? m.landing.chordsRight : m.landing.teacherRight}
         {control}
       </div>
       <div className="changing-note" key={step}>
@@ -72,7 +76,7 @@ export function HandScene({ harmony = false }: { harmony?: boolean }) {
         <span>
           {harmony
             ? notes.map(label).join("  ·  ")
-            : fingerNames[note.finger ?? 0] + " · Dedo " + note.finger}
+            : t("landing.fingerLabel", { name: fingers[note.finger ?? 0], n: note.finger ?? 0 })}
         </span>
       </div>
       <Piano
@@ -94,9 +98,13 @@ const treble = ODE.notes.filter((n) => n.hand === "right")
 export function ReadingScene() {
   const { theme } = useTheme()
   const { ref, step, control } = usePreview(40, 400)
+  const m = useMessages()
   return (
     <div className="reading-view" ref={ref}>
-      <div className="scene-bar">Ode to Joy · Clave de sol{control}</div>
+      <div className="scene-bar">
+        {m.landing.odeTreble}
+        {control}
+      </div>
       <ScoreRoll
         light={theme === "light"}
         notes={treble}

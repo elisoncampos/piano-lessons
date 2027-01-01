@@ -172,6 +172,7 @@ export function FingerReport({
               ...around(course, hit.index),
               offset: note ? hit.midi - note.midi : 0,
               level: 1,
+              kind: "fingering-review",
               title: "Revisão de dedilhado",
               focus: course.targets.crossing?.includes(hit.index) ? "crossing" : undefined,
             })

@@ -71,16 +71,22 @@ export function setAnalytics(choice: Choice, persist = true) {
 }
 
 const screens = new Set(["/", "/aprender", "/nivel", "/musicas", "/livre", "/acordes", "/escalas", "/progresso", "/conta", "/treino", "/partitura"])
+function bareAnalyticsPath(path: string) {
+  if (path === "/en") return "/"
+  if (path.startsWith("/en/")) return path.slice(3) || "/"
+  return path
+}
 export function screenPath(path: string, search: string, signedIn: boolean) {
+  const bare = bareAnalyticsPath(path)
   const params = new URLSearchParams(search)
-  if (path.startsWith("/licao/")) return "/licao/aula"
-  if (path.startsWith("/musicas/")) return "/musicas/player"
-  if (!screens.has(path)) return null
-  if (path === "/conta" && !signedIn) {
+  if (bare.startsWith("/licao/")) return "/licao/aula"
+  if (bare.startsWith("/musicas/")) return "/musicas/player"
+  if (!screens.has(bare)) return null
+  if (bare === "/conta" && !signedIn) {
     return params.has("cadastro") ? "/cadastro" : params.has("recuperar") ? "/recuperar" : "/entrar"
   }
-  if (["/musicas", "/acordes", "/escalas"].includes(path) && params.has("plano")) return path + "/plano"
-  return path
+  if (["/musicas", "/acordes", "/escalas"].includes(bare) && params.has("plano")) return bare + "/plano"
+  return bare
 }
 
 type Event =

@@ -70,7 +70,20 @@ export interface Step {
   openSong?: string
 }
 
+export const PART_IDS = [
+  "first-steps",
+  "rhythm-melodies",
+  "left-hand",
+  "chords",
+  "game-sounds",
+  "your-repertoire",
+  "beyond-basics",
+  "sight-reading",
+] as const
+export type PartId = (typeof PART_IDS)[number]
+
 export interface Part {
+  id: PartId
   title: string
   /** what you can play at the end of it */
   goal?: string
@@ -80,7 +93,8 @@ export interface Part {
 export interface Lesson {
   id: string
   title: string
-  part: string
+  /** Stable module id — never a localized title. */
+  part: PartId
   steps: Step[]
 }
 
@@ -109,17 +123,25 @@ const scale = (root: number, s: string, direction: ScaleDirection = "up", hand: 
 const five = (root: number, hand: Hand = "right", s?: string): Task => ({ kind: "five", root, hand, scale: s })
 
 export const PARTS: Part[] = [
-  { title: "Primeiros passos", goal: "Ode to Joy" },
-  { title: "Ritmo e melodias", goal: "Canção de ninar e Twinkle, Twinkle, Little Star" },
-  { title: "A mão esquerda", goal: "a Canção de ninar com as duas mãos" },
-  { title: "Acordes", goal: "Tema da vila" },
-  { title: "O som dos jogos", goal: "Fanfarra do herói e Korobeiniki, a música do Tetris" },
-  { title: "Seu repertório", goal: "Clareira e uma música à sua escolha" },
-  { title: "Depois do básico", optional: true },
-  {title:"Leitura de partitura"},
+  { id: "first-steps", title: "Primeiros passos", goal: "Ode to Joy" },
+  {
+    id: "rhythm-melodies",
+    title: "Ritmo e melodias",
+    goal: "Canção de ninar e Twinkle, Twinkle, Little Star",
+  },
+  { id: "left-hand", title: "A mão esquerda", goal: "a Canção de ninar com as duas mãos" },
+  { id: "chords", title: "Acordes", goal: "Tema da vila" },
+  {
+    id: "game-sounds",
+    title: "O som dos jogos",
+    goal: "Fanfarra do herói e Korobeiniki, a música do Tetris",
+  },
+  { id: "your-repertoire", title: "Seu repertório", goal: "Clareira e uma música à sua escolha" },
+  { id: "beyond-basics", title: "Depois do básico", optional: true },
+  { id: "sight-reading", title: "Leitura de partitura" },
 ]
 
-const [P1, P2, P3, P4, P5, P6, P7] = PARTS.map((p) => p.title)
+const [P1, P2, P3, P4, P5, P6, P7, P8] = PARTS.map((p) => p.id)
 
 export const LESSONS: Lesson[] = [
   ...foundations.map(({id,title,steps})=>({id,title,part:P1,steps})),
@@ -430,7 +452,7 @@ export const LESSONS: Lesson[] = [
       play("Agora resolva no Am.", chord(9, "min"), "Ouviu como ele chega em casa?"),
     ],
   },
-  ...readings.map(({id,title,steps})=>({id,title,part:PARTS[7].title,steps})),
+  ...readings.map(({ id, title, steps }) => ({ id, title, part: P8, steps })),
 ]
 
 export const LESSON_BY_ID: Record<string, Lesson> = Object.fromEntries(LESSONS.map((l) => [l.id, l]))

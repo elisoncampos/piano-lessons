@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useMessages, useT } from "@/i18n"
 import { cn } from "@/lib/utils"
 import { connectMidi, useMidi } from "@/lib/midi/midi"
 import { useSettings } from "@/store/settings"
@@ -45,6 +46,8 @@ export function MidiStatus() {
   const midiInput = useSettings((s) => s.midiInput)
   const set = useSettings((s) => s.set)
   const connected = inputs.filter((i) => i.connected)
+  const m = useMessages()
+  const t = useT()
 
   if (status === "idle" || status === "requesting") {
     return (
@@ -55,29 +58,31 @@ export function MidiStatus() {
         disabled={status === "requesting"}
       >
         <PlugIcon data-icon="inline-start" />
-        <span className="max-[530px]:sr-only">{status === "requesting" ? "Conectando…" : "Conectar MIDI"}</span>
+        <span className="max-[530px]:sr-only">
+          {status === "requesting" ? m.midi.connecting : m.midi.connect}
+        </span>
       </Button>
     )
   }
 
   const label =
     status === "unsupported"
-      ? "MIDI indisponível"
+      ? m.midi.unavailable
       : status === "denied"
-        ? "MIDI bloqueado"
+        ? m.midi.blocked
         : connected.length === 0
-          ? "Nenhum teclado"
+          ? m.midi.none
           : midiInput !== "all"
-            ? (inputs.find((i) => i.id === midiInput)?.name ?? "Teclado")
+            ? (inputs.find((i) => i.id === midiInput)?.name ?? m.midi.keyboard)
             : connected.length === 1
               ? connected[0].name
-              : `${connected.length} dispositivos`
+              : t("midi.devices", { count: connected.length })
 
   const items = [
-    { value: "all", label: "Todos os dispositivos" },
+    { value: "all", label: m.midi.allDevices },
     ...inputs.map((i) => ({
       value: i.id,
-      label: i.name + (i.connected ? "" : " (desconectado)"),
+      label: i.name + (i.connected ? "" : m.midi.disconnected),
     })),
   ]
 
@@ -85,7 +90,7 @@ export function MidiStatus() {
     <Popover>
       <PopoverTrigger
         render={
-          <Button variant="outline" size="sm" className="max-w-52" aria-label={"Teclado MIDI · " + label}>
+          <Button variant="outline" size="sm" className="max-w-52" aria-label={m.midi.title + " · " + label}>
             {status === "ready" ? (
               <ActivityLight on={connected.length > 0} />
             ) : (
@@ -98,40 +103,24 @@ export function MidiStatus() {
       <PopoverContent align="end" className="w-80">
         <PopoverHeader>
           <PopoverTitle className="flex items-center gap-2">
-            <UsbIcon className="size-4" /> Teclado MIDI
+            <UsbIcon className="size-4" /> {m.midi.title}
           </PopoverTitle>
-          {status === "unsupported" && (
-            <PopoverDescription>
-              Este navegador não tem Web MIDI. Use Chrome, Edge, Opera ou Firefox
-              (o Safari não suporta). Enquanto isso, dá pra tocar com o mouse ou
-              com o teclado do computador.
-            </PopoverDescription>
-          )}
+          {status === "unsupported" && <PopoverDescription>{m.midi.unsupported}</PopoverDescription>}
           {status === "denied" && (
             <PopoverDescription>
-              O acesso ao MIDI foi negado{error ? ` (${error})` : ""}. Libere em
-              Configurações do site → MIDI (ícone de cadeado na barra de
-              endereço) e recarregue a página.
+              {t("midi.denied", { error: error ? ` (${error})` : "" })}
             </PopoverDescription>
           )}
           {status === "ready" && connected.length === 0 && (
-            <PopoverDescription>
-              Nenhum dispositivo conectado. Plugue o teclado via USB — ele
-              aparece aqui automaticamente.
-            </PopoverDescription>
+            <PopoverDescription>{m.midi.noDevice}</PopoverDescription>
           )}
           {status === "ready" && connected.length > 0 && (
-            <PopoverDescription>
-              Tudo certo! Toque qualquer nota: a luz verde pisca a cada mensagem
-              recebida.
-            </PopoverDescription>
+            <PopoverDescription>{m.midi.ready}</PopoverDescription>
           )}
         </PopoverHeader>
         {status === "ready" && inputs.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">
-              Ouvir entrada de
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">{m.midi.listenFrom}</span>
             <Select
               items={items}
               value={midiInput}
@@ -152,7 +141,7 @@ export function MidiStatus() {
         )}
         {status === "denied" && (
           <Button size="sm" variant="secondary" onClick={() => void connectMidi()}>
-            Tentar de novo
+            {m.midi.retry}
           </Button>
         )}
       </PopoverContent>

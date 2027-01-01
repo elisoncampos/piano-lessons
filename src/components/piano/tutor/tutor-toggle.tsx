@@ -1,15 +1,17 @@
 import { HandIcon } from "lucide-react"
 
+import { useMessages } from "@/i18n"
 import { cn } from "@/lib/utils"
 import { useSettings } from "@/store/settings"
 
 export function TutorToggle({ compact = false }: { compact?: boolean }) {
   const enabled = useSettings((s) => s.handTutor)
+  const m = useMessages()
   return (
     <button
       type="button"
-      aria-label="Tutor 3D"
-      title={enabled ? "Ocultar tutor 3D" : "Mostrar tutor 3D"}
+      aria-label={m.game.handTutorShort}
+      title={enabled ? m.game.handTutorHide : m.game.handTutorShow}
       aria-pressed={enabled}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-md font-medium text-zinc-400 transition-colors hover:bg-white/10 hover:text-white aria-pressed:text-amber-400",
@@ -18,7 +20,7 @@ export function TutorToggle({ compact = false }: { compact?: boolean }) {
       onClick={() => useSettings.getState().set({ handTutor: !enabled })}
     >
       <HandIcon className={compact ? "size-4" : "size-3.5"} />
-      {!compact && "Tutor 3D"}
+      {!compact && m.game.handTutorShort}
     </button>
   )
 }

@@ -124,6 +124,12 @@ export const snapshot = z.object({
     ),
   }),
   journal: z.object({ days: z.record(date, day), credited: z.array(key), recent: z.array(activity).max(40) }),
+  // Optional client preference stored inside the JSON blob — never a Turso column.
+  prefs: z
+    .object({
+      locale: z.enum(["pt-BR", "en"]).optional(),
+    })
+    .optional(),
 })
 export type Snapshot = z.infer<typeof snapshot>
 const identity = z.object({ id: z.uuid() })

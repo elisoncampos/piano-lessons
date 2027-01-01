@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { useHotkey } from "@/hooks/use-hotkey"
 import { useSongGame } from "@/hooks/use-song-game"
+import { useLocale, useMessages, useT } from "@/i18n"
 import { cn } from "@/lib/utils"
 import type { Fx, GameMode, GameNote, GameResult, GameSnapshot, GameStatus, Grade, SongGame } from "@/lib/game/song-game"
 import { FINGER_NAMES } from "@/lib/music/fingering"
@@ -375,15 +376,22 @@ function ScoreHud({ snap }: { snap: GameSnapshot }) {
   )
 }
 
-const JUDGMENT: Partial<Record<Fx["kind"], { text: string; cls: string }>> = {
-  perfect: { text: "Perfeito", cls: "text-amber-300 [text-shadow:0_0_24px_rgba(252,211,77,0.55)]" },
-  good: { text: "Bom", cls: "text-sky-300 [text-shadow:0_0_24px_rgba(125,211,252,0.45)]" },
-  miss: { text: "Errou", cls: "text-rose-400 [text-shadow:0_0_24px_rgba(251,113,133,0.45)]" },
-  wrong: { text: "Errou", cls: "text-rose-400 [text-shadow:0_0_24px_rgba(251,113,133,0.45)]" },
+const JUDGMENT_CLS: Partial<Record<Fx["kind"], string>> = {
+  perfect: "text-amber-300 [text-shadow:0_0_24px_rgba(252,211,77,0.55)]",
+  good: "text-sky-300 [text-shadow:0_0_24px_rgba(125,211,252,0.45)]",
+  miss: "text-rose-400 [text-shadow:0_0_24px_rgba(251,113,133,0.45)]",
+  wrong: "text-rose-400 [text-shadow:0_0_24px_rgba(251,113,133,0.45)]",
 }
 
 /** The middle of the screen: the count-in, then how each note went and the combo. */
 function Center({ snap, rhythm, beatMs }: { snap: GameSnapshot; rhythm: boolean; beatMs: number }) {
+  const m = useMessages()
+  const judgmentText: Partial<Record<Fx["kind"], string>> = {
+    perfect: m.game.perfect,
+    good: m.game.good,
+    miss: m.game.miss,
+    wrong: m.game.miss,
+  }
   const comboRef = usePop<HTMLSpanElement>(snap.combo, [{ transform: "scale(1.18)" }, { transform: "scale(1)" }], 200)
   // a combo worth showing that breaks falls away, in red
   const [combo, setCombo] = useState({ last: snap.combo, broken: 0, seq: 0 })
@@ -391,7 +399,8 @@ function Center({ snap, rhythm, beatMs }: { snap: GameSnapshot; rhythm: boolean;
     const broke = snap.combo === 0 && combo.last >= 4
     setCombo({ last: snap.combo, broken: broke ? combo.last : combo.broken, seq: broke ? combo.seq + 1 : combo.seq })
   }
-  const judgment = rhythm && snap.last ? JUDGMENT[snap.last.kind] : undefined
+  const kind = rhythm && snap.last ? snap.last.kind : undefined
+  const judgment = kind && judgmentText[kind] ? { text: judgmentText[kind]!, cls: JUDGMENT_CLS[kind]! } : undefined
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[26%] flex flex-col items-center gap-1 text-center">
       {snap.countIn != null ? (
@@ -512,6 +521,8 @@ function WaitHint({ game, snap, hands, notation, sheet }: { game: SongGame; snap
 
 /** A thin progress line on top; click or drag it to start from another bar. */
 function SeekBar({ game, bars, firstBar }: { game: SongGame; bars: number; firstBar: number }) {
+  const m = useMessages()
+  const t = useT()
   const fill = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<number | null>(null)
@@ -536,7 +547,7 @@ function SeekBar({ game, bars, firstBar }: { game: SongGame; bars: number; first
     <div
       ref={track}
       role="slider"
-      aria-label="Compasso"
+      aria-label={m.game.measure}
       aria-valuemin={firstBar + 1}
       aria-valuemax={firstBar + bars}
       aria-valuenow={firstBar + Math.max(1, Math.floor(Math.max(0, game.pos) / game.meter) + 1)}
@@ -560,7 +571,7 @@ function SeekBar({ game, bars, firstBar }: { game: SongGame; bars: number; first
           className="pointer-events-none absolute top-3 -translate-x-1/2 animate-in rounded bg-zinc-800 px-1.5 py-0.5 text-xs whitespace-nowrap text-zinc-200 tabular-nums transition-[left] duration-150 ease-out fade-in zoom-in-95"
           style={{ left: `${((hover + 0.5) / bars) * 100}%` }}
         >
-          Começar do compasso {firstBar + hover + 1}
+          {t("game.measureFrom", { n: firstBar + hover + 1 })}
         </span>
       )}
     </div>
@@ -570,6 +581,7 @@ function SeekBar({ game, bars, firstBar }: { game: SongGame; bars: number; first
 // ------------------------------------------------------------------ menus
 
 function Start({ game, mode, hands }: { game: SongGame; mode: GameMode; hands: Hands }) {
+  const m = useMessages()
   const hasLeft = game.notes.some((n) => n.hand === "left")
   const hasRight = game.notes.some((n) => n.hand === "right")
   const appPlays = hands !== "both" && game.notes.some((n) => !n.mine)
@@ -581,7 +593,7 @@ function Start({ game, mode, hands }: { game: SongGame; mode: GameMode; hands: H
           type="button"
           autoFocus
           onClick={() => game.play()}
-          aria-label="Começar"
+          aria-label={m.game.start}
           className="relative flex size-20 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow-[0_0_40px_-6px_rgba(251,191,36,0.8)] transition-[scale,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none hover:scale-110 hover:bg-amber-300 focus-visible:ring-4 focus-visible:ring-amber-200/60 active:scale-95"
         >
           <PlayIcon className="size-9 translate-x-0.5 fill-current" />
@@ -593,23 +605,23 @@ function Start({ game, mode, hands }: { game: SongGame; mode: GameMode; hands: H
       <ul className={cn(ENTER, "flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-zinc-300")} style={delay(170)}>
         {hasRight && hands !== "left" && (
           <li className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-sky-400" aria-hidden /> Mão direita
+            <span className="size-2.5 rounded-sm bg-sky-400" aria-hidden /> {m.common.rightHand}
           </li>
         )}
         {hasLeft && hands !== "right" && (
           <li className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-orange-400" aria-hidden /> Mão esquerda
+            <span className="size-2.5 rounded-sm bg-orange-400" aria-hidden /> {m.common.leftHand}
           </li>
         )}
         {appPlays && (
           <li className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm bg-zinc-500" aria-hidden />
-            {mode === "listen" ? "A outra mão" : "O app toca a outra mão"}
+            {mode === "listen" ? m.game.otherHand : m.game.appPlaysOther}
           </li>
         )}
       </ul>
       <p className={cn(ENTER, "text-sm text-zinc-400 max-sm:hidden")} style={delay(240)}>
-        <Kbd className="bg-zinc-800 text-zinc-200">Espaço</Kbd> começa e pausa
+        <Kbd className="bg-zinc-800 text-zinc-200">{m.game.space}</Kbd> {m.game.spaceHintRest}
       </p>
     </div>
   )
@@ -627,9 +639,10 @@ function PauseMenu({
   retryKey: boolean
   onExit: () => void
 }) {
+  const m = useMessages()
   return (
     <div className="flex w-full max-w-64 flex-col items-stretch gap-2 text-center">
-      <p className={cn(ENTER, "pb-3 text-3xl font-black tracking-wide uppercase italic zoom-in-125")}>Pausado</p>
+      <p className={cn(ENTER, "pb-3 text-3xl font-black tracking-wide uppercase italic zoom-in-125")}>{m.game.paused}</p>
       <Button
         size="xl"
         autoFocus
@@ -637,19 +650,19 @@ function PauseMenu({
         className={cn(ENTER, "bg-amber-400 font-bold text-amber-950 slide-in-from-bottom-2 hover:bg-amber-300")}
         style={delay(60)}
       >
-        <PlayIcon data-icon="inline-start" className="fill-current" /> Continuar
+        <PlayIcon data-icon="inline-start" className="fill-current" /> {m.game.resume}
       </Button>
       <Button size="xl" variant="outline" onClick={onRetry} aria-keyshortcuts="R" className={cn(ENTER, "slide-in-from-bottom-2")} style={delay(110)}>
-        <RotateCcwIcon data-icon="inline-start" /> Recomeçar
+        <RotateCcwIcon data-icon="inline-start" /> {m.game.restart}
         <KeyCap pressed={retryKey} className="ml-1">
           R
         </KeyCap>
       </Button>
       <Button size="xl" variant="ghost" className={cn(ENTER, DARK_GHOST, "slide-in-from-bottom-2")} style={delay(160)} onClick={onExit}>
-        <ListIcon data-icon="inline-start" /> Escolher outra música
+        <ListIcon data-icon="inline-start" /> {m.game.pickAnother}
       </Button>
       <p className={cn(ENTER, "pt-2 text-sm text-zinc-500 max-sm:hidden")} style={delay(220)}>
-        <Kbd className="bg-zinc-800 text-zinc-300">Esc</Kbd> continua
+        <Kbd className="bg-zinc-800 text-zinc-300">Esc</Kbd> {m.game.escHintRest}
       </p>
     </div>
   )
@@ -693,26 +706,28 @@ function Results({
   onSpeed: (s: number) => void
   onExit: () => void
 }) {
+  const m = useMessages()
+  const locale = useLocale()
   const tempo = (s: number) => `${Math.round(bpm * s)} BPM`
   const exit = (
     <Button size="xl" variant="ghost" className={DARK_GHOST} onClick={onExit}>
-      <ListIcon data-icon="inline-start" /> Escolher outra
+      <ListIcon data-icon="inline-start" /> {m.game.pickAnotherShort}
     </Button>
   )
 
   if (result.mode === "listen") {
     return (
       <div className="flex max-w-md flex-col items-center gap-5 text-center">
-        <p className={cn(ENTER, "text-3xl font-black tracking-wide uppercase italic zoom-in-125")}>Sua vez</p>
+        <p className={cn(ENTER, "text-3xl font-black tracking-wide uppercase italic zoom-in-125")}>{m.game.yourTurn}</p>
         <p className={cn(ENTER, "text-lg text-zinc-300 slide-in-from-bottom-2")} style={delay(90)}>
-          Você já ouviu. Agora toque, com as notas esperando por você.
+          {m.game.yourTurnBody}
         </p>
         <div className={cn(ENTER, "flex flex-wrap justify-center gap-2 slide-in-from-bottom-2")} style={delay(170)}>
           <Button size="xl" autoFocus onClick={() => onMode("wait")} className="bg-amber-400 font-bold text-amber-950 hover:bg-amber-300">
-            Tocar no seu tempo
+            {m.game.playWait}
           </Button>
           <Button size="xl" variant="outline" onClick={onAgain} aria-keyshortcuts="R">
-            Ouvir de novo
+            {m.game.listenAgain}
             <KeyCap pressed={againKey} className="ml-1">
               R
             </KeyCap>
@@ -727,25 +742,45 @@ function Results({
   const rhythm = result.mode === "rhythm"
   const tip = !rhythm
     ? result.errors <= 2
-      ? { text: "Já dá para tentar no ritmo, valendo pontos.", label: "Tocar no ritmo", run: () => onMode("rhythm") }
+      ? { text: m.game.tipRhythm, label: m.game.playRhythm, run: () => onMode("rhythm") }
       : null
     : result.accuracy >= 0.9 && speed < 1.5
-      ? { text: `Mandou bem. Que tal a ${tempo(clampSpeed(speed + SPEED_STEP))}?`, label: `Acelerar para ${tempo(clampSpeed(speed + SPEED_STEP))}`, run: () => onSpeed(clampSpeed(speed + SPEED_STEP)) }
+      ? {
+          text:
+            locale === "en"
+              ? `Nice. Try ${tempo(clampSpeed(speed + SPEED_STEP))}?`
+              : `Mandou bem. Que tal a ${tempo(clampSpeed(speed + SPEED_STEP))}?`,
+          label:
+            locale === "en"
+              ? `Speed up to ${tempo(clampSpeed(speed + SPEED_STEP))}`
+              : `Acelerar para ${tempo(clampSpeed(speed + SPEED_STEP))}`,
+          run: () => onSpeed(clampSpeed(speed + SPEED_STEP)),
+        }
       : result.accuracy < 0.6 && speed > 0.25
-        ? { text: "Devagar se aprende rápido: as notas ficam mais fáceis de pegar.", label: `Tentar a ${tempo(clampSpeed(speed - 0.15))}`, run: () => onSpeed(clampSpeed(speed - 0.15)) }
+        ? {
+            text:
+              locale === "en"
+                ? "Slow is smooth: the notes are easier to catch."
+                : "Devagar se aprende rápido: as notas ficam mais fáceis de pegar.",
+            label:
+              locale === "en"
+                ? `Try ${tempo(clampSpeed(speed - 0.15))}`
+                : `Tentar a ${tempo(clampSpeed(speed - 0.15))}`,
+            run: () => onSpeed(clampSpeed(speed - 0.15)),
+          }
         : null
 
   const stats = rhythm
     ? [
-        { label: "Perfeito", value: result.perfect, cls: "text-amber-300" },
-        { label: "Bom", value: result.good, cls: "text-sky-300" },
-        { label: "Errou", value: result.miss + result.wrong, cls: "text-rose-300" },
-        { label: "Maior combo", value: result.maxCombo },
+        { label: m.game.perfect, value: result.perfect, cls: "text-amber-300" },
+        { label: m.game.good, value: result.good, cls: "text-sky-300" },
+        { label: m.game.miss, value: result.miss + result.wrong, cls: "text-rose-300" },
+        { label: m.game.maxCombo, value: result.maxCombo },
       ]
     : [
-        { label: "Notas", value: result.total },
-        { label: "Erros", value: result.errors, cls: result.errors ? "text-rose-300" : "text-emerald-300" },
-        { label: "Maior sequência", value: result.maxCombo },
+        { label: m.game.notes, value: result.total },
+        { label: m.game.errors, value: result.errors, cls: result.errors ? "text-rose-300" : "text-emerald-300" },
+        { label: m.game.bestStreak, value: result.maxCombo },
       ]
 
   return (
@@ -763,18 +798,20 @@ function Results({
           {rhythm ? (
             <Counter value={result.score} from={0} duration={1100} delay={420} className="text-5xl font-bold tracking-tight tabular-nums" />
           ) : (
-            <p className="text-2xl font-bold text-balance">{result.errors === 0 ? "Sem errar nenhuma nota!" : "Você tocou tudo!"}</p>
+            <p className="text-2xl font-bold text-balance">{result.errors === 0 ? m.game.noMisses : m.game.finishedSong}</p>
           )}
           <p className="text-sm text-zinc-400 tabular-nums">
-            <Counter value={result.accuracy} format="pct1" from={0} duration={1100} delay={420} /> de precisão
+            <Counter value={result.accuracy} format="pct1" from={0} duration={1100} delay={420} /> {m.game.accuracyOf}
             {record.isNew ? (
               <span className={cn(ENTER, "ml-2 inline-block zoom-in-150")} style={delay(1300)}>
                 <span className="animate-shimmer bg-linear-to-r from-amber-300 via-white to-amber-300 bg-[length:200%_100%] bg-clip-text font-semibold text-transparent">
-                  Novo recorde!
+                  {m.game.newRecord}
                 </span>
               </span>
             ) : rhythm && record.best != null && record.best > result.score ? (
-              <span className="ml-2">· recorde {record.best.toLocaleString("pt-BR")}</span>
+              <span className="ml-2">
+                · {m.game.record} {record.best.toLocaleString(locale === "en" ? "en-US" : "pt-BR")}
+              </span>
             ) : null}
           </p>
         </div>
@@ -796,7 +833,7 @@ function Results({
       )}
       <div className={cn(ENTER, "flex flex-wrap justify-center gap-2 slide-in-from-bottom-2")} style={delay(880)}>
         <Button size="xl" autoFocus onClick={onAgain} aria-keyshortcuts="R" className="bg-amber-400 font-bold text-amber-950 hover:bg-amber-300">
-          <RotateCcwIcon data-icon="inline-start" /> Tocar de novo
+          <RotateCcwIcon data-icon="inline-start" /> {m.game.playAgain}
           <KeyCap pressed={againKey} tone="neutral" className="ml-1">
             R
           </KeyCap>

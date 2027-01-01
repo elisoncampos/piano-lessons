@@ -9,14 +9,13 @@ import {
   SparklesIcon,
 } from "lucide-react"
 import { useEffect, useLayoutEffect, useState } from "react"
-import { Link } from "react-router"
+import { Link, useLocale, useMessages } from "@/i18n"
 import { Coach } from "@/components/teacher/coaching"
 import { handLabel } from "@/components/teacher/labels"
 import { PianoArt } from "@/components/teacher/piano-art"
 import { TeacherHeader } from "@/components/teacher/teacher-header"
 import { Button } from "@/components/ui/button"
-import { foundationFor } from "@/content/foundations"
-import { LESSONS, PARTS } from "@/content/lessons"
+import { foundationUnit, lessonsFor, partsFor } from "@/content/catalog"
 import { coursePath, nextReview, resumeStep } from "@/lib/teacher/path"
 import { cn } from "@/lib/utils"
 import { useAccount, useAdmin } from "@/store/account"
@@ -25,6 +24,10 @@ import { useProgress } from "@/store/progress"
 import { useTeacher } from "@/store/teacher"
 
 export function LearnPage() {
+  const locale = useLocale()
+  const m = useMessages()
+  const LESSONS = lessonsFor(locale)
+  const PARTS = partsFor(locale)
   const { positions, lessonsDone: done, entry } = useProgress()
   const profiles = useTeacher((s) => s.profiles)
   const name = useAccount((s) => s.user?.name.split(" ")[0])
@@ -42,16 +45,16 @@ export function LearnPage() {
   const [selected, select] = useState<number>()
   const current = Math.max(
     0,
-    PARTS.findIndex((part) => part.title === next?.part)
+    PARTS.findIndex((part) => part.id === next?.part)
   )
   const part = selected ?? current
   const chapters = PARTS.map((p) => {
-    const lessons = LESSONS.filter((l) => l.part === p.title)
+    const lessons = LESSONS.filter((l) => l.part === p.id)
     return { ...p, lessons, count: lessons.filter((l) => done[l.id]).length }
   })
   const chapter = chapters[part]
   const fresh = next === LESSONS[0] && !resume && !entry && !Object.keys(done).length
-  const unit = next && foundationFor(next.id)
+  const unit = next && foundationUnit(next.id, locale)
   const step = resume && resumeStep(resume.id, positions[resume.id])
   useHideDock()
   useLayoutEffect(() => {
@@ -66,27 +69,33 @@ export function LearnPage() {
           <p className="flex items-center gap-2 text-sm font-medium text-amber-300">
             <SparklesIcon className="size-4" />
             {fresh
-              ? "Primeiros passos · Aula 1 de 5"
+              ? m.learn.firstSteps
               : resume
-                ? "Retomar · Etapa " + (step! + 1) + " de " + resume.steps.length
+                ? m.learn.resumeStep
+                    .replace("{step}", String(step! + 1))
+                    .replace("{total}", String(resume.steps.length))
                 : next
-                  ? "Minha sugestão · " + next.part
-                  : "Plano concluído"}
+                  ? m.learn.suggestion.replace(
+                      "{part}",
+                      PARTS.find((p) => p.id === next.part)?.title ?? next.part
+                    )
+                  : m.learn.planDone}
           </p>
           <h2 className="max-w-[22ch] text-3xl leading-[1.09] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.6rem]">
-            {fresh ? "Vamos tocar sua primeira música?" : (next?.title ?? "Escolha seu próximo desafio")}
+            {fresh ? m.learn.firstSong : (next?.title ?? m.learn.pickNext)}
           </h2>
           <p className="max-w-[46ch] text-base leading-relaxed text-slate-200">
             {fresh
-              ? (name ? name + ", vou" : "Vou") +
-                " guiar sua mão pelas primeiras teclas até você tocar Ode to Joy. Vamos começar com três notas."
+              ? name
+                ? m.learn.guideIntroNamed.replace("{name}", name)
+                : m.learn.guideIntro.replace("{name}", "")
               : resume
                 ? resume.steps[step!].title
                 : unit
                   ? unit.aim
                   : next
                     ? next.steps[0].title
-                    : "Agora podemos trabalhar uma música, um acorde ou uma escala que você escolher."}
+                    : m.learn.afterBasics}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
@@ -96,12 +105,12 @@ export function LearnPage() {
               render={<Link to={next ? "/licao/" + next.id : "/musicas"} />}
             >
               {fresh
-                ? "Começar do zero"
+                ? m.learn.startFromScratch
                 : resume
-                  ? "Continuar aula"
+                  ? m.learn.continueLesson
                   : next
-                    ? "Começar aula"
-                    : "Escolher objetivo"}{" "}
+                    ? m.learn.openSuggestion
+                    : m.learn.chooseSong}{" "}
               <ArrowRightIcon />
             </Button>
             {unit && (
@@ -113,7 +122,7 @@ export function LearnPage() {
                 render={<Link to="/nivel" />}
               >
                 <ScanLineIcon />
-                {fresh ? "Já toco um pouco" : "Testar meu nível"}
+                {fresh ? m.learn.placement : m.learn.testLevel}
               </Button>
             )}
           </div>
@@ -211,7 +220,9 @@ export function LearnPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold tracking-tight">Mapa do curso</h2>
             <span className="text-sm text-muted-foreground">
-              {LESSONS.filter((l) => done[l.id]).length}/{LESSONS.length} aulas
+              {m.learn.lessonsCount
+                .replace("{done}", String(LESSONS.filter((l) => done[l.id]).length))
+                .replace("{total}", String(LESSONS.length))}
             </span>
           </div>
           <div className="grid gap-1" aria-label="Partes do curso">

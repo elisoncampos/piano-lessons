@@ -14,5 +14,10 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/en", "destination": "/en.html" },
+    { "source": "/en/", "destination": "/en.html" },
+    { "source": "/en/(.*)", "destination": "/en.html" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }

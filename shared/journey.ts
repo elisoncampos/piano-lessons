@@ -1,11 +1,21 @@
+/** Stable activity kinds. Display labels live in the i18n catalogs. */
 export const categories = {
-  lesson: "Aulas",
-  song: "Músicas",
-  scale: "Escalas",
-  chord: "Acordes",
-  quiz: "Treino",
+  lesson: "lesson",
+  song: "song",
+  scale: "scale",
+  chord: "chord",
+  quiz: "quiz",
 } as const
 export type Kind = keyof typeof categories
+export type BadgeId =
+  | "firstNote"
+  | "dedicated"
+  | "groove"
+  | "memory"
+  | "technique"
+  | "harmony"
+  | "repertoire"
+  | "virtuoso"
 export type Activity = {
   kind: Kind
   title: string
@@ -84,14 +94,14 @@ export function summarize(journal: Journal, today: string) {
   const xp = points(total)
   const count = kinds.reduce((n, k) => n + total[k], 0)
   const badges = [
-    { title: "Primeira nota", hint: "Conclua uma atividade", value: count, target: 1 },
-    { title: "Estudioso", hint: "Conclua 5 aulas", value: total.lesson, target: 5 },
-    { title: "No ritmo", hint: "Pratique por 3 dias seguidos", value: best, target: 3 },
-    { title: "De memória", hint: "Consiga 100% sem ajuda", value: total.perfect, target: 1 },
-    { title: "Técnica", hint: "Toque 10 escalas", value: total.scale, target: 10 },
-    { title: "Harmonia", hint: "Toque 25 acordes", value: total.chord, target: 25 },
-    { title: "Repertório", hint: "Faça 10 práticas de música", value: total.song, target: 10 },
-    { title: "Virtuose", hint: "Alcance 1.000 XP", value: xp, target: 1000 },
+    { id: "firstNote" as const, value: count, target: 1 },
+    { id: "dedicated" as const, value: total.lesson, target: 5 },
+    { id: "groove" as const, value: best, target: 3 },
+    { id: "memory" as const, value: total.perfect, target: 1 },
+    { id: "technique" as const, value: total.scale, target: 10 },
+    { id: "harmony" as const, value: total.chord, target: 25 },
+    { id: "repertoire" as const, value: total.song, target: 10 },
+    { id: "virtuoso" as const, value: xp, target: 1000 },
   ].map((b) => ({ ...b, earned: b.value >= b.target }))
   return {
     today: journal.days[today] ?? emptyDay(),

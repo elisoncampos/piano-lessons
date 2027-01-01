@@ -15,7 +15,8 @@ import {
   Volume2Icon,
 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
+import { Link, useLocale, useMessages } from "@/i18n"
 import { toast } from "sonner"
 
 import { GradeLetter, StarChip } from "@/components/game/badges"
@@ -26,9 +27,9 @@ import { MidiFilePicker, PartRoles, type Draft } from "@/components/songs/midi-i
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Switch } from "@/components/ui/switch"
+import { lessonById, localizePiece } from "@/content/catalog"
 import { useLibrary } from "@/content/library"
 import { songsFor } from "@/content/pieces"
-import { LESSON_BY_ID } from "@/content/lessons"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { usePiecePlayer } from "@/hooks/use-piece-player"
 import { useSongPractice } from "@/hooks/use-song-practice"
@@ -213,6 +214,7 @@ function SongList({
   onPick: (id: string) => void
   onPlay: (id: string) => void
 }) {
+  const locale = useLocale()
   const scores = useSongs((s) => s.scores)
   const list = useRef<HTMLDivElement>(null)
   // the same order as `entries`, so ↑ ↓ walk the list as it's drawn
@@ -271,9 +273,11 @@ function SongList({
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className={cn("truncate font-semibold transition-colors duration-300", selected ? "text-white" : "text-zinc-200")}>
-              {e.piece.title}
+              {localizePiece(e.piece, locale).title}
             </span>
-            <span className="truncate text-xs text-zinc-400">{e.fileName ?? e.piece.credit ?? ""}</span>
+            <span className="truncate text-xs text-zinc-400">
+              {e.fileName ?? localizePiece(e.piece, locale).credit ?? ""}
+            </span>
           </span>
           <span className="flex shrink-0 flex-col items-end gap-1">
             <StarChip stars={e.stars} />
@@ -364,7 +368,10 @@ function SongSetup({
     () => Object.fromEntries(options.map((h) => [h, starRating(notes, h, piece.bpm * speed)])),
     [options, notes, piece.bpm, speed]
   )
-  const lesson = entry.lesson ? LESSON_BY_ID[entry.lesson] : undefined
+  const locale = useLocale()
+  const messages = useMessages()
+  const display = localizePiece(piece, locale)
+  const lesson = entry.lesson ? lessonById(entry.lesson, locale) : undefined
   const pct = Math.round(speed * 100)
   const setSpeed = (s: number) => set({ speed: Math.round(Math.max(0.25, Math.min(1.5, s)) * 100) / 100 })
 
@@ -377,7 +384,7 @@ function SongSetup({
     // a new song slides its panel in, in layers; on a phone the whole panel comes in from the right
     <div className="flex min-h-full flex-col gap-5 px-4 pt-4 pb-0 max-md:animate-in max-md:fade-in max-md:slide-in-from-right-10 max-md:duration-300 md:px-8 md:pt-6">
       <Button variant="ghost" className="-ml-2 self-start text-zinc-300 hover:bg-white/10 md:hidden" onClick={onBack}>
-        <ArrowLeftIcon data-icon="inline-start" /> Músicas
+        <ArrowLeftIcon data-icon="inline-start" /> {messages.nav.songs}
       </Button>
 
       {/* the song */}
@@ -392,11 +399,11 @@ function SongSetup({
             className={cn(ENTER, "text-3xl leading-tight font-bold tracking-tight text-balance slide-in-from-left-4 md:text-4xl")}
             style={delay(90)}
           >
-            {piece.title}
+            {display.title}
           </h2>
-          {(piece.credit || entry.fileName) && (
+          {(display.credit || entry.fileName) && (
             <p className={cn(ENTER, "text-sm text-zinc-300")} style={delay(130)}>
-              {piece.credit ?? entry.fileName}
+              {display.credit ?? entry.fileName}
             </p>
           )}
           <div
@@ -415,13 +422,13 @@ function SongSetup({
         </div>
       </header>
 
-      {(piece.about || lesson) && (
+      {(display.about || lesson) && (
         <p className={cn(ENTER, "-mt-1 max-w-xl text-sm text-zinc-400")} style={delay(120)}>
-          {piece.about}
+          {display.about}
           {lesson && (
             <>
               {" "}
-              Ensinada na lição{" "}
+              {locale === "en" ? "Taught in lesson " : "Ensinada na lição "}
               <Link to={`/licao/${entry.lesson}`} className="text-zinc-200 underline-offset-4 hover:underline">
                 {lesson.title}
               </Link>
@@ -434,8 +441,8 @@ function SongSetup({
       <Coach goal={{kind:"song",id:piece.id,hands}} tip={mode==="listen"?"Ouça a primeira frase e observe a direção das notas.":mode==="wait"?"Siga a próxima nota. Vou esperar você acertar cada tecla.":"Acompanhe o pulso. Reduza o andamento se as notas chegarem cedo demais."}/>
       {/* how to play it */}
       <div className={cn(ENTER, "flex flex-col gap-2 slide-in-from-bottom-3")} style={delay(160)}>
-        <h3 className="text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase">Modo</h3>
-        <div role="radiogroup" aria-label="Modo" className="grid grid-cols-3 gap-2">
+        <h3 className="text-xs font-semibold tracking-[0.14em] text-zinc-400 uppercase">{messages.game.mode}</h3>
+        <div role="radiogroup" aria-label={messages.game.mode} className="grid grid-cols-3 gap-2">
           {MODE_ORDER.map((m) => {
             const info = MODES[m]
             const Icon = info.icon
@@ -554,11 +561,19 @@ function SongSetup({
           {record ? (
             <span className="flex items-baseline gap-2 tabular-nums">
               <GradeLetter grade={record.grade} className="text-lg" />
-              {mode === "rhythm" && <span className="font-semibold text-zinc-100">{record.score.toLocaleString("pt-BR")} pts</span>}
-              <span>{Math.round(record.accuracy * 100)}% de precisão</span>
+              {mode === "rhythm" && (
+                <span className="font-semibold text-zinc-100">
+                  {record.score.toLocaleString(locale === "en" ? "en-US" : "pt-BR")} pts
+                </span>
+              )}
+              <span>
+                {Math.round(record.accuracy * 100)}% {messages.game.accuracyOf}
+              </span>
             </span>
           ) : mode === "listen" ? (
-            "Ouvir não vale recorde."
+            locale === "en" ? "Listen mode doesn’t set a record." : "Ouvir não vale recorde."
+          ) : locale === "en" ? (
+            "No record yet for this mode, hands, and tempo."
           ) : (
             "Nenhum recorde ainda com este modo, mãos e andamento."
           )}
@@ -569,7 +584,8 @@ function SongSetup({
             onClick={start}
             className="h-14 flex-1 animate-breathe bg-amber-400 text-lg font-bold text-amber-950 shadow-[0_0_32px_-8px_rgba(251,191,36,0.8)] hover:-translate-y-0.5 hover:bg-amber-300 active:scale-[0.98]"
           >
-            <PlayIcon data-icon="inline-start" className="fill-current" /> {mode==="listen"?"Ouvir":"Tocar"}
+            <PlayIcon data-icon="inline-start" className="fill-current" />{" "}
+            {mode === "listen" ? messages.game.listen : locale === "en" ? "Play" : "Tocar"}
             <Kbd className="ml-1 bg-amber-950/15 text-amber-950 max-md:hidden">Enter</Kbd>
           </Button>
 

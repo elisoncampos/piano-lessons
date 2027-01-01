@@ -1,6 +1,7 @@
 import { PrivacyButton } from "@/components/analytics"
 import { useId, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react"
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
+import { useLocation, useNavigate, useSearchParams } from "react-router"
+import { Link, useLocale, useLocaleLink, useMessages } from "@/i18n"
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -37,14 +38,6 @@ const panel = "rounded-2xl border bg-card p-5 sm:p-7"
 const muted = "text-sm text-muted-foreground"
 const link = "font-medium underline-offset-4 hover:underline"
 const action = "h-11 bg-amber-400 px-5 font-semibold text-slate-950 hover:bg-amber-300"
-const statusLabels = {
-  guest: "Neste navegador",
-  saving: "Salvando…",
-  synced: "Sincronizado",
-  conflict: "Conflito de versões",
-  expired: "Sessão expirada",
-  offline: "Sincronização pendente",
-}
 
 function Field({
   label,
@@ -63,6 +56,7 @@ function Field({
 }) {
   const id = useId()
   const [visible, show] = useState(false)
+  const m = useMessages()
   const password = type === "password"
   return (
     <div className="grid min-w-0 gap-1.5 text-sm font-medium">
@@ -88,7 +82,7 @@ function Field({
         {password && (
           <button
             type="button"
-            aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+            aria-label={visible ? m.auth.hidePassword : m.auth.showPassword}
             aria-controls={id}
             className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground hover:text-foreground"
             onClick={() => show(!visible)}
@@ -102,9 +96,11 @@ function Field({
 }
 
 function Target({ value }: { value: number }) {
+  const m = useMessages()
+  const labels = [m.auth.goalLight, m.auth.goalRegular, m.auth.goalIntense]
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">Meta diária</legend>
+      <legend className="mb-2 text-sm font-medium">{m.auth.dailyGoal}</legend>
       <div className="grid grid-cols-3 gap-2">
         {dailyGoals.map((xp, i) => (
           <label
@@ -113,7 +109,7 @@ function Target({ value }: { value: number }) {
           >
             <input type="radio" name="target" value={xp} defaultChecked={value === xp} className="sr-only" />
             <b>{xp} XP</b>
-            <span className="block text-xs text-muted-foreground">{["Leve", "Regular", "Intensa"][i]}</span>
+            <span className="block text-xs text-muted-foreground">{labels[i]}</span>
           </label>
         ))}
       </div>
@@ -134,6 +130,7 @@ function Submit({
 }) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const m = useMessages()
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
@@ -143,7 +140,7 @@ function Submit({
     try {
       await onSubmit(values)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível concluir. Tente de novo.")
+      setError(err instanceof Error ? err.message : m.auth.formError)
     } finally {
       setBusy(false)
     }
@@ -162,7 +159,7 @@ function Submit({
         className={danger ? "h-10" : action}
         variant={danger ? "destructive" : "default"}
       >
-        {busy ? "Aguarde…" : label}
+        {busy ? m.auth.wait : label}
         {!danger && <ArrowRightIcon />}
       </Button>
     </form>
@@ -170,6 +167,7 @@ function Submit({
 }
 
 function AccessFrame({ children, savingCode = false }: { children: ReactNode; savingCode?: boolean }) {
+  const m = useMessages()
   const logo = <Brand className="w-[132px] md:w-[155px]" />
   return (
     <div className="diatonica access">
@@ -177,7 +175,7 @@ function AccessFrame({ children, savingCode = false }: { children: ReactNode; sa
         {savingCode ? (
           logo
         ) : (
-          <Link to="/" aria-label="Diatônica, página inicial">
+          <Link to="/" aria-label={m.auth.homeAria}>
             {logo}
           </Link>
         )}
@@ -204,16 +202,20 @@ function Access() {
   const signup = mode === "register"
   const reset = mode === "recover"
   const next = useNavigate()
+  const href = useLocaleLink()
+  const locale = useLocale()
   const target = useJournal((s) => s.target)
   const message = useAccount((s) => s.message)
   const sessionError = useAccount((s) => s.sessionError)
+  const m = useMessages()
   if (staticSite) {
+    const published = "https://www.diatonica.com.br" + (locale === "en" ? "/en/conta" : "/conta")
     return (
       <AccessFrame>
-        <h1 className="text-2xl font-semibold">Contas indisponíveis nesta prévia</h1>
-        <p className="my-5">As aulas exigem uma conta. Acesse a Diatônica para entrar ou se cadastrar.</p>
-        <a className={link} href="https://piano-lessons-delta.vercel.app/conta">
-          Ir para a Diatônica
+        <h1 className="text-2xl font-semibold">{m.auth.previewTitle}</h1>
+        <p className="my-5">{m.auth.previewBody}</p>
+        <a className={link} href={published}>
+          {m.auth.previewCta}
         </a>
       </AccessFrame>
     )
@@ -224,26 +226,25 @@ function Access() {
         <h1>
           {signup ? (
             <>
-              Crie sua <em>conta.</em>
+              {m.auth.createBefore}
+              <em>{m.auth.createEm}</em>
             </>
           ) : reset ? (
             <>
-              Recuperar <em>acesso.</em>
+              {m.auth.recoverBefore}
+              <em>{m.auth.recoverEm}</em>
             </>
           ) : (
             <>
-              Entrar na <em>Diatônica.</em>
+              {m.auth.signInBefore}
+              <em>{m.auth.signInEm}</em>
             </>
           )}
         </h1>
         <p>
-          {signup
-            ? "Já tem uma conta? "
-            : reset
-              ? "Use o código que você guardou ao criar a conta ou trocar a senha. "
-              : "Primeira vez aqui? "}
+          {signup ? m.auth.haveAccountPrompt : reset ? m.auth.recoverHint : m.auth.firstTime}
           <Link state={{ from }} to={mode === "login" ? "/conta?cadastro" : "/conta"}>
-            {mode === "login" ? "Criar conta grátis" : reset ? "Voltar ao login" : "Entrar"}
+            {mode === "login" ? m.auth.freeAccount : reset ? m.auth.backToSignIn : m.nav.signIn}
           </Link>
         </p>
       </div>
@@ -251,32 +252,32 @@ function Access() {
         <div role="status" className="mb-5 text-sm text-muted-foreground">
           {sessionError}{" "}
           <button type="button" className={link} onClick={() => void checkSession()}>
-            Verificar sessão novamente
+            {m.auth.retrySession}
           </button>
         </div>
       )}
       {message && <p className="mb-3 text-sm text-amber-600">{message}</p>}
       <Submit
         key={mode}
-        label={signup ? "Criar conta" : reset ? "Redefinir senha" : "Entrar"}
+        label={signup ? m.auth.submitRegister : reset ? m.auth.submitRecover : m.auth.submitSignIn}
         onSubmit={async (fields) => {
           await authenticate(mode, fields, fields.transfer === "on")
-          if (mode === "login") next(from ?? "/aprender", { replace: true })
+          if (mode === "login") next(from ?? href("/aprender"), { replace: true })
         }}
       >
-        {signup && <Field name="name" label="Nome" autoComplete="name" />}
-        <Field name="email" label="E-mail" type="email" autoComplete="username" />
-        {reset && <Field name="code" label="Código de recuperação" autoComplete="off" />}
+        {signup && <Field name="name" label={m.auth.name} autoComplete="name" />}
+        <Field name="email" label={m.auth.email} type="email" autoComplete="username" />
+        {reset && <Field name="code" label={m.auth.recoveryCode} autoComplete="off" />}
         <Field
           name="password"
-          label={reset ? "Nova senha" : "Senha"}
+          label={reset ? m.auth.newPassword : m.auth.password}
           aside={
             mode === "login" ? (
               <Link className="text-[13px]" state={{ from }} to="/conta?recuperar">
-                Esqueci a senha
+                {m.auth.forgotPassword}
               </Link>
             ) : (
-              <span className="text-xs font-normal text-muted-foreground">Mínimo de 10 caracteres</span>
+              <span className="text-xs font-normal text-muted-foreground">{m.auth.minPassword}</span>
             )
           }
           type="password"
@@ -289,17 +290,12 @@ function Access() {
               <label className="flex items-start gap-2 text-sm">
                 <input className="mt-1 shrink-0 accent-amber-500" type="checkbox" name="transfer" />
                 <span>
-                  Importar o progresso antigo deste navegador.
-                  <small className="mt-1 block text-muted-foreground">
-                    A cópia local será preservada. Seus arquivos MIDI ficam neste dispositivo.
-                  </small>
+                  {m.auth.transferTitle}
+                  <small className="mt-1 block text-muted-foreground">{m.auth.transferHint}</small>
                 </span>
               </label>
             )}
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Sua conta salva o histórico de estudo, títulos das músicas e resultados. As imagens da câmera
-              ficam no dispositivo.
-            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{m.auth.privacyNote}</p>
           </>
         )}
       </Submit>
@@ -312,14 +308,13 @@ function Recovery({ code }: { code: string }) {
   const navigate = useNavigate()
   const [query] = useSearchParams()
   const [copied, setCopied] = useState(false)
+  const href = useLocaleLink()
+  const m = useMessages()
   return (
     <AccessFrame savingCode>
       <KeyRoundIcon className="mb-4 size-8 text-amber-500" />
-      <h1 className="text-2xl font-semibold">Guarde este código</h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Você vai precisar dele se esquecer a senha. Ele aparece só agora e substitui qualquer código anterior.
-        Salve em um lugar seguro.
-      </p>
+      <h1 className="text-2xl font-semibold">{m.auth.saveCodeTitle}</h1>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{m.auth.saveCodeBody}</p>
       <div className="my-6 grid gap-3 rounded-xl bg-muted p-4 text-center">
         <code className="break-all select-all">{code}</code>
         <Button
@@ -329,22 +324,22 @@ function Recovery({ code }: { code: string }) {
               await navigator.clipboard.writeText(code)
               setCopied(true)
             } catch {
-              toast.error("Selecione o código acima e copie manualmente.")
+              toast.error(m.auth.copyManual)
             }
           }}
         >
           {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? "Copiado" : "Copiar código"}
+          {copied ? m.auth.copied : m.auth.copyCode}
         </Button>
       </div>
       <Button
         className={action + " access-continue w-full"}
         onClick={() => {
           useAccount.setState({ code: undefined })
-          navigate(from ?? (query.has("cadastro") ? "/aprender" : "/progresso"), { replace: true })
+          navigate(from ?? href(query.has("cadastro") ? "/aprender" : "/progresso"), { replace: true })
         }}
       >
-        {query.has("cadastro") ? "Guardei o código, começar aulas" : "Guardei o código"} <ArrowRightIcon />
+        {query.has("cadastro") ? m.auth.savedCodeStart : m.auth.savedCode} <ArrowRightIcon />
       </Button>
     </AccessFrame>
   )
@@ -352,27 +347,36 @@ function Recovery({ code }: { code: string }) {
 
 function Profile() {
   const { user, status, message } = useAccount()
+  const m = useMessages()
+  const statusLabels = {
+    guest: m.auth.statusGuest,
+    saving: m.auth.statusSaving,
+    synced: m.auth.statusSynced,
+    conflict: m.auth.statusConflict,
+    expired: m.auth.statusExpired,
+    offline: m.auth.statusOffline,
+  }
   if (!user) return null
   return (
     <div className="mx-auto grid max-w-4xl gap-5 p-4 py-8 sm:p-9 md:grid-cols-2">
       <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Minha conta</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{m.auth.myAccount}</h1>
         <Link to="/progresso" className={link + " text-sm"}>
-          Ver progresso →
+          {m.auth.seeProgress}
         </Link>
       </div>
       <div className={panel}>
-        <h2 className="mb-1 text-lg font-semibold">Perfil de estudo</h2>
+        <h2 className="mb-1 text-lg font-semibold">{m.auth.studyProfile}</h2>
         <p className={muted + " mb-5 break-all"}>{user.email}</p>
         <Submit
           key={user.target}
-          label="Salvar alterações"
+          label={m.auth.saveChanges}
           onSubmit={async (f) => {
             await editProfile(f.name, Number(f.target))
-            toast.success("Perfil atualizado")
+            toast.success(m.auth.profileUpdated)
           }}
         >
-          <Field name="name" label="Nome" value={user.name} autoComplete="name" />
+          <Field name="name" label={m.auth.name} value={user.name} autoComplete="name" />
           <Target value={user.target} />
         </Submit>
       </div>
@@ -381,10 +385,7 @@ function Profile() {
           <CloudCheckIcon className="size-5" />
           {statusLabels[status]}
         </h2>
-        <p className={muted}>
-          As aulas, o plano do professor e seus resultados acompanham a conta. Os arquivos MIDI e as
-          configurações ficam neste navegador.
-        </p>
+        <p className={muted}>{m.auth.syncHelp}</p>
         {message && (
           <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">
             {message}
@@ -392,39 +393,35 @@ function Profile() {
         )}
         {status === "conflict" && (
           <div className="grid gap-2">
-            <p className={muted}>
-              A versão escolhida substitui a outra. Exporte a cópia local antes de decidir.
-            </p>
-            <Submit label="Usar versão do servidor" onSubmit={() => resolveConflict(false)} />
-            <Submit label="Substituir pelo treino local" danger onSubmit={() => resolveConflict(true)} />
+            <p className={muted}>{m.auth.conflictChoose}</p>
+            <Submit label={m.auth.useServer} onSubmit={() => resolveConflict(false)} />
+            <Submit label={m.auth.useLocal} danger onSubmit={() => resolveConflict(true)} />
           </div>
         )}
         {status === "offline" && (
           <Button variant="secondary" onClick={() => void sync()}>
-            Tentar sincronizar
+            {m.auth.trySync}
           </Button>
         )}
         <PrivacyButton />
         <Button className="mt-auto" variant="outline" onClick={exportData}>
-          <DownloadIcon /> Exportar progresso
+          <DownloadIcon /> {m.auth.exportProgress}
         </Button>
         <Button
           variant="secondary"
           onClick={() => void exitAccount().catch((err) => toast.error(err.message))}
         >
           <LogOutIcon />
-          {status === "expired" ? "Entrar novamente" : "Sair da conta"}
+          {status === "expired" ? m.auth.signInAgain : m.auth.signOutAccount}
         </Button>
       </div>
       <details className={panel + " self-start"}>
-        <summary className="cursor-pointer font-medium">Trocar senha</summary>
-        <p className={muted + " my-3"}>
-          Você receberá um novo código de recuperação. As outras sessões serão encerradas.
-        </p>
-        <Submit label="Atualizar senha" onSubmit={(f) => changePassword(f.current, f.password)}>
-          <Field label="Senha atual" name="current" type="password" autoComplete="current-password" />
+        <summary className="cursor-pointer font-medium">{m.auth.changePassword}</summary>
+        <p className={muted + " my-3"}>{m.auth.changePasswordHelp}</p>
+        <Submit label={m.auth.updatePassword} onSubmit={(f) => changePassword(f.current, f.password)}>
+          <Field label={m.auth.currentPassword} name="current" type="password" autoComplete="current-password" />
           <Field
-            label="Nova senha · mínimo de 10 caracteres"
+            label={m.auth.newPasswordMin}
             name="password"
             type="password"
             autoComplete="new-password"
@@ -434,14 +431,11 @@ function Profile() {
       <details className={panel + " self-start"}>
         <summary className="cursor-pointer font-medium text-destructive">
           <Trash2Icon className="mr-2 inline size-4" />
-          Excluir conta
+          {m.auth.deleteSummary}
         </summary>
-        <p className={muted + " my-3"}>
-          Essa ação apaga a conta, o progresso no servidor e os MIDIs dessa conta neste navegador. É
-          definitiva. Exporte seus dados antes.
-        </p>
-        <Submit label="Excluir definitivamente" danger onSubmit={(f) => exitAccount(f.password)}>
-          <Field label="Confirme sua senha" type="password" name="password" autoComplete="current-password" />
+        <p className={muted + " my-3"}>{m.auth.deleteHelp}</p>
+        <Submit label={m.auth.deleteForever} danger onSubmit={(f) => exitAccount(f.password)}>
+          <Field label={m.auth.confirmPassword} type="password" name="password" autoComplete="current-password" />
         </Submit>
       </details>
     </div>

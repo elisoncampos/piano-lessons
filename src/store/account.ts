@@ -1,10 +1,12 @@
 import { track } from "@/lib/analytics"
+import { isLocale, localeFromPath, localizePath, persistLocale, type Locale } from "@/i18n/locales"
 import { toast } from "sonner"
 import { create } from "zustand"
 import { LESSON_BY_ID } from "@/content/lessons"
 import { addActivity, newJournal, type Activity } from "../../shared/journey"
 import type { Session, Snapshot, User } from "../../server/schema"
 import { setGuestMode } from "./guest"
+import { useLocalePrefs } from "./locale-prefs"
 import { useProgress } from "./progress"
 import { useTeacher } from "./teacher"
 import { useSongs } from "./songs"
@@ -53,17 +55,30 @@ async function request<T>(
   method = body ? "POST" : "GET",
   headers: Record<string, string> = {}
 ): Promise<T> {
+  const locale = localeFromPath(location.pathname)
   const response = await fetch("/api/" + path, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : headers,
+    headers: {
+      "Accept-Language": locale === "en" ? "en" : "pt-BR",
+      ...headers,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(path === "session" ? 5000 : 15000),
   }).catch((error) => {
-    if (error?.name === "TimeoutError") throw new ApiError(408, "O servidor demorou para responder.")
-    throw new ApiError(0, "Não foi possível acessar o servidor de contas.")
+    const en = locale === "en"
+    if (error?.name === "TimeoutError")
+      throw new ApiError(408, en ? "The server took too long to respond." : "O servidor demorou para responder.")
+    throw new ApiError(
+      0,
+      en ? "Couldn’t reach the accounts server." : "Não foi possível acessar o servidor de contas."
+    )
   })
   const invalidResponse = () =>
-    new ApiError(response.ok ? 502 : response.status, "O servidor de contas está indisponível.")
+    new ApiError(
+      response.ok ? 502 : response.status,
+      locale === "en" ? "The accounts server is unavailable." : "O servidor de contas está indisponível."
+    )
   if (!response.headers.get("content-type")?.includes("application/json")) throw invalidResponse()
   const data = await response.json().catch(() => {
     throw invalidResponse()
@@ -76,12 +91,20 @@ export function snapshot(): Snapshot {
   const { lessonsDone, bestStreak, scaleSteps, positions, entry } = useProgress.getState()
   const { goal, profiles } = useTeacher.getState()
   const { best, lastSong, scores, practice } = useSongs.getState()
+  const locale = useLocalePrefs.getState().locale ?? localeFromPath(location.pathname)
   return {
     progress: { lessonsDone, bestStreak, scaleSteps, positions, entry },
     teacher: { goal, profiles },
     songs: { best, lastSong, scores, practice },
     journal: useJournal.getState().journal,
+    prefs: { locale },
   }
+}
+
+function applyLocalePreference(locale: Locale | null | undefined) {
+  if (!isLocale(locale)) return
+  useLocalePrefs.getState().setLocale(locale)
+  persistLocale(locale)
 }
 
 function seedGuest() {
@@ -174,6 +197,7 @@ function apply(session: Session, restore: boolean) {
     useTeacher.setState({ ...useTeacher.getInitialState(), ...data?.teacher }, true)
     useSongs.setState({ ...useSongs.getInitialState(), ...data?.songs, ...midi }, true)
     useJournal.setState({ journal: data?.journal ?? newJournal(), target: user.target })
+    applyLocalePreference(data?.prefs?.locale)
     rememberSession(true)
     update({ user, status: pending ? "saving" : "synced", message: "", code: session.code ?? state().code })
   } finally {
@@ -292,6 +316,9 @@ export async function initialize() {
   await checkSession()
   useProgress.subscribe(changed)
   useTeacher.subscribe(changed)
+  useLocalePrefs.subscribe((s, old) => {
+    if (s.locale !== old.locale) changed()
+  })
   useJournal.subscribe((s, old) => {
     if (s.journal !== old.journal) changed()
   })
@@ -361,7 +388,7 @@ export async function exitAccount(password?: string) {
   }
   channel?.postMessage("change")
   rememberSession(false)
-  location.replace("/conta")
+  location.replace(localizePath("/conta", localeFromPath(location.pathname)))
 }
 export async function resolveConflict(useLocal: boolean) {
   const remote = await request<Session>("session")

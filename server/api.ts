@@ -11,16 +11,118 @@ const maxBody = 4 * 1024 * 1024
 const secret = () => randomBytes(24).toString("base64url")
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 
+type ErrorCode =
+  | "SESSION_EXPIRED"
+  | "INVALID_CREDENTIALS"
+  | "INVALID_RECOVERY"
+  | "EMAIL_EXISTS"
+  | "RATE_LIMITED"
+  | "PROGRESS_CONFLICT"
+  | "PROGRESS_TOO_LARGE"
+  | "INVALID_JSON"
+  | "INVALID_ORIGIN"
+  | "ORIGIN_REQUIRED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "INVALID_INPUT"
+  | "VALIDATION_FAILED"
+  | "PROGRESS_VALIDATION_FAILED"
+  | "SERVER_ERROR"
+
+const ERROR_COPY: Record<ErrorCode, { "pt-BR": string; en: string }> = {
+  SESSION_EXPIRED: {
+    "pt-BR": "A sessão expirou. Entre novamente para sincronizar.",
+    en: "Your session expired. Log in again to sync.",
+  },
+  INVALID_CREDENTIALS: {
+    "pt-BR": "E-mail ou senha incorretos.",
+    en: "Incorrect email or password.",
+  },
+  INVALID_RECOVERY: {
+    "pt-BR": "E-mail ou código de recuperação incorretos.",
+    en: "Incorrect email or recovery code.",
+  },
+  EMAIL_EXISTS: {
+    "pt-BR": "Este e-mail já tem uma conta. Tente entrar.",
+    en: "This email already has an account. Try logging in.",
+  },
+  RATE_LIMITED: {
+    "pt-BR": "Muitas tentativas. Espere alguns minutos e tente novamente.",
+    en: "Too many attempts. Wait a few minutes and try again.",
+  },
+  PROGRESS_CONFLICT: {
+    "pt-BR": "Há outro treino salvo. Escolha a versão em Conta.",
+    en: "There’s another saved practice session. Choose a version in Account.",
+  },
+  PROGRESS_TOO_LARGE: {
+    "pt-BR": "O progresso excedeu o limite de 4 MB. Exporte uma cópia em Conta.",
+    en: "Progress exceeded the 4 MB limit. Export a copy from Account.",
+  },
+  INVALID_JSON: {
+    "pt-BR": "Envie JSON.",
+    en: "Send JSON.",
+  },
+  INVALID_ORIGIN: {
+    "pt-BR": "Origem inválida.",
+    en: "Invalid origin.",
+  },
+  ORIGIN_REQUIRED: {
+    "pt-BR": "Configure TONICA_ORIGIN para este endereço.",
+    en: "Configure TONICA_ORIGIN for this address.",
+  },
+  FORBIDDEN: {
+    "pt-BR": "Acesso restrito.",
+    en: "Access restricted.",
+  },
+  NOT_FOUND: {
+    "pt-BR": "Rota inexistente.",
+    en: "Route not found.",
+  },
+  INVALID_INPUT: {
+    "pt-BR": "Dados inválidos.",
+    en: "Invalid data.",
+  },
+  VALIDATION_FAILED: {
+    "pt-BR": "Confira os dados. Use e-mail válido e senha com 10 a 128 caracteres.",
+    en: "Check your details. Use a valid email and a password of 10–128 characters.",
+  },
+  PROGRESS_VALIDATION_FAILED: {
+    "pt-BR": "Falha ao validar o progresso. Exporte uma cópia em Minha conta.",
+    en: "Could not validate progress. Export a copy from My account.",
+  },
+  SERVER_ERROR: {
+    "pt-BR": "Não foi possível salvar agora. Tente novamente.",
+    en: "Couldn’t save right now. Try again.",
+  },
+}
+
 class Problem extends Error {
   status: number
-  constructor(status: number, message: string) {
-    super(message)
+  code: ErrorCode
+  constructor(status: number, code: ErrorCode) {
+    super(code)
     this.status = status
+    this.code = code
   }
 }
-const unauthorized = () => new Problem(401, "A sessão expirou. Entre novamente para sincronizar.")
-const invalid = () => new Problem(400, "E-mail ou senha incorretos.")
-const busy = () => new Problem(429, "Muitas tentativas. Espere alguns minutos e tente novamente.")
+const unauthorized = () => new Problem(401, "SESSION_EXPIRED")
+const invalid = () => new Problem(400, "INVALID_CREDENTIALS")
+const busy = () => new Problem(429, "RATE_LIMITED")
+
+function requestLocale(req: IncomingMessage): "pt-BR" | "en" {
+  const cookie = String(req.headers.cookie ?? "")
+  if (/(?:^|;\s*)diatonica-locale=en(?:;|$)/.test(cookie)) return "en"
+  const accept = String(req.headers["accept-language"] ?? "").toLowerCase()
+  if (accept.startsWith("en") || accept.includes(",en")) return "en"
+  return "pt-BR"
+}
+
+function problemBody(problem: Problem, locale: "pt-BR" | "en") {
+  return {
+    error: ERROR_COPY[problem.code][locale],
+    code: problem.code,
+  }
+}
 
 let hashing = 0
 async function derive(password: string, salt: string) {
@@ -46,23 +148,22 @@ async function matches(password: string, encoded?: string) {
   return !!hash && timingSafeEqual(given, Buffer.from(hash, "hex"))
 }
 async function readBody(req: IncomingMessage) {
-  if (req.headers["content-type"]?.split(";")[0] !== "application/json") throw new Problem(415, "Envie JSON.")
-  if (Number(req.headers["content-length"]) > maxBody)
-    throw new Problem(413, "O progresso excedeu o limite de 4 MB.")
+  if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+    throw new Problem(415, "INVALID_JSON")
+  if (Number(req.headers["content-length"]) > maxBody) throw new Problem(413, "PROGRESS_TOO_LARGE")
   // Vercel can provide an already parsed JSON body. Vite and node:http expose a stream.
   if ("body" in req && req.body !== undefined) return req.body
   let size = 0
   const parts: Buffer[] = []
   for await (const chunk of req) {
     size += chunk.length
-    if (size > maxBody)
-      throw new Problem(413, "O progresso excedeu o limite de 4 MB. Exporte uma cópia em Conta.")
+    if (size > maxBody) throw new Problem(413, "PROGRESS_TOO_LARGE")
     parts.push(chunk)
   }
   try {
     return JSON.parse(Buffer.concat(parts).toString()) as unknown
   } catch {
-    throw new Problem(400, "Dados inválidos.")
+    throw new Problem(400, "INVALID_INPUT")
   }
 }
 type Row = User & {
@@ -120,13 +221,13 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
     const expected = origin ?? "http://" + host
     // In local mode accept only loopback hosts. For a public proxy pin its HTTPS origin explicitly.
     if (!origin && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host ?? ""))
-      throw new Problem(403, "Configure TONICA_ORIGIN para este endereço.")
+      throw new Problem(403, "ORIGIN_REQUIRED")
     if (
       req.headers["sec-fetch-site"] === "cross-site" ||
       (req.headers.origin && req.headers.origin !== expected) ||
       (req.method !== "GET" && req.headers.origin !== expected)
     )
-      throw new Problem(403, "Origem inválida.")
+      throw new Problem(403, "INVALID_ORIGIN")
     const token = req.headers.cookie
       ?.split(/;\s*/)
       .find((v) => v.startsWith(cookie + "="))
@@ -183,8 +284,7 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       ])
       const row = firstUser(results[results.length - 1])
       if (!row) {
-        if (path === "POST /api/register")
-          throw new Problem(409, "Este e-mail já tem uma conta. Tente entrar.")
+        if (path === "POST /api/register") throw new Problem(409, "EMAIL_EXISTS")
         throw unauthorized()
       }
       setCookie(key)
@@ -194,7 +294,7 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
     if (path === "GET /api/library") {
       const user = await current()
       if (!user) throw unauthorized()
-      if (!isAdmin(user.id)) throw new Problem(403, "Acesso restrito.")
+      if (!isAdmin(user.id)) throw new Problem(403, "FORBIDDEN")
       return privateLibrary()
     }
     if (path === "GET /api/session") {
@@ -236,8 +336,7 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       await limit(ip, "reset:" + ("email" in body ? body.email : body.id))
       const row = "email" in body ? await lookup(body.email) : await requireOwner(body.id)
       if ("code" in body) {
-        if (!row || row.recovery !== digest(body.code))
-          throw new Problem(400, "E-mail ou código de recuperação incorretos.")
+        if (!row || row.recovery !== digest(body.code)) throw new Problem(400, "INVALID_RECOVERY")
       } else if (!row || !(await matches(body.current, row.password))) throw invalid()
       const encoded = await encode(body.password)
       const code = secret()
@@ -297,9 +396,9 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       if (result.rowsAffected) return { revision: revision + 1 }
       const row = await requireOwner(id)
       if (row.mutation === mutation) return { revision: row.revision }
-      throw new Problem(409, "Há outro treino salvo. Escolha a versão em Conta.")
+      throw new Problem(409, "PROGRESS_CONFLICT")
     }
-    throw new Problem(404, "Rota inexistente.")
+    throw new Problem(404, "NOT_FOUND")
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse, next: () => void) {
@@ -319,15 +418,10 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
         err instanceof Problem
           ? err
           : err instanceof ZodError
-            ? new Problem(
-                400,
-                url === "/api/progress"
-                  ? "Falha ao validar o progresso. Exporte uma cópia em Minha conta."
-                  : "Confira os dados. Use e-mail válido e senha com 10 a 128 caracteres."
-              )
-            : new Problem(500, "Não foi possível salvar agora. Tente novamente.")
+            ? new Problem(400, url === "/api/progress" ? "PROGRESS_VALIDATION_FAILED" : "VALIDATION_FAILED")
+            : new Problem(500, "SERVER_ERROR")
       res.statusCode = problem.status
-      res.end(JSON.stringify({ error: problem.message }))
+      res.end(JSON.stringify(problemBody(problem, requestLocale(req))))
     }
   }
   return { handle, close: () => db.close() }

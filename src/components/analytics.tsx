@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useLocation } from "react-router"
+import { barePath } from "@/i18n"
 import { configured, savedChoice, screenPath, setAnalytics, visit } from "@/lib/analytics"
 import { useAccount } from "@/store/account"
 
@@ -21,8 +22,9 @@ export function Analytics() {
   const [open, setOpen] = useState(!choice)
   const signedIn = !!user && status !== "expired"
   const path = pathname.replace(/\/+$/, "") || "/"
+  const bare = barePath(path)
   const screen = screenPath(path, search, signedIn)
-  const ready = !checkingSession && (signedIn ? path !== "/" : path === "/" || path === "/conta")
+  const ready = !checkingSession && (signedIn ? bare !== "/" : bare === "/" || bare === "/conta")
 
   useEffect(() => {
     const show = () => setOpen(true)

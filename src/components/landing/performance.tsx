@@ -1,8 +1,11 @@
 import { track } from "@/lib/analytics"
 import { useTheme } from "@/components/theme-provider"
+import { useMessages } from "@/i18n"
 import { memo, useEffect, useRef, useState } from "react"
 import { useSettings } from "@/store/settings"
 import { Music2, Pause, Play } from "lucide-react"
+import { localizePiece } from "@/content/catalog"
+import { useLocale } from "@/i18n"
 import { ODE } from "@/content/pieces"
 import { Piano } from "@/components/piano/piano"
 import { ScoreRoll } from "@/components/music/score-roll"
@@ -38,6 +41,9 @@ const Keyboard = memo(function Keyboard({ at }: { at: number }) {
 export function Performance() {
   const { theme } = useTheme()
   const notation = useSettings((s) => s.notation)
+  const m = useMessages()
+  const locale = useLocale()
+  const piece = localizePiece(ODE, locale)
   const host = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   const [playing, setPlaying] = useState(() => !reducedMotion())
@@ -67,11 +73,11 @@ export function Performance() {
   }, [visible, playing])
   const at = starts.findLast((t) => t <= beat) ?? 0
   return (
-    <div ref={host} className="performance" role="group" aria-label="Demonstração da plataforma">
+    <div ref={host} className="performance" role="group" aria-label={m.landing.demoLabel}>
       <div className="performance-tools">
         <button
           className="transport"
-          aria-label={playing ? "Pausar demonstração" : "Reproduzir demonstração"}
+          aria-label={playing ? m.landing.pauseDemo : m.landing.playDemo}
           onClick={() => {
             track({ name: "demo_control", action: playing ? "pause" : "play" })
             setPlaying(!playing)
@@ -80,7 +86,7 @@ export function Performance() {
           {playing ? <Pause /> : <Play />}
         </button>
         <div>
-          <strong>{ODE.title}</strong>
+          <strong>{piece.title}</strong>
           <small>Beethoven</small>
         </div>
         <div className="timeline" aria-hidden>
@@ -88,7 +94,7 @@ export function Performance() {
         </div>
         <span className="tempo">{bpm} bpm</span>
         <button className="score-toggle" aria-pressed={sheet} onClick={() => setSheet(!sheet)}>
-          <Music2 /> Partitura
+          <Music2 /> {m.landing.sheetMusic}
         </button>
       </div>
       {sheet && (
