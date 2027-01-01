@@ -561,11 +561,19 @@ function SongSetup({
           {record ? (
             <span className="flex items-baseline gap-2 tabular-nums">
               <GradeLetter grade={record.grade} className="text-lg" />
-              {mode === "rhythm" && <span className="font-semibold text-zinc-100">{record.score.toLocaleString("pt-BR")} pts</span>}
-              <span>{Math.round(record.accuracy * 100)}% de precisão</span>
+              {mode === "rhythm" && (
+                <span className="font-semibold text-zinc-100">
+                  {record.score.toLocaleString(locale === "en" ? "en-US" : "pt-BR")} pts
+                </span>
+              )}
+              <span>
+                {Math.round(record.accuracy * 100)}% {messages.game.accuracyOf}
+              </span>
             </span>
           ) : mode === "listen" ? (
-            "Ouvir não vale recorde."
+            locale === "en" ? "Listen mode doesn’t set a record." : "Ouvir não vale recorde."
+          ) : locale === "en" ? (
+            "No record yet for this mode, hands, and tempo."
           ) : (
             "Nenhum recorde ainda com este modo, mãos e andamento."
           )}
