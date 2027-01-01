@@ -2,8 +2,17 @@ import type { Locale } from "./locales"
 import { en } from "./messages/en"
 import { ptBR } from "./messages/pt-BR"
 
-/** Portuguese is the source of truth for the message tree shape. */
-export type Messages = typeof ptBR
+/** Widen nested string literals so EN can differ from PT while keeping the same tree shape. */
+type DeepStringify<T> = T extends string
+  ? string
+  : T extends readonly (infer U)[]
+    ? ReadonlyArray<DeepStringify<U>>
+    : T extends object
+      ? { [K in keyof T]: DeepStringify<T[K]> }
+      : T
+
+/** Portuguese defines the message tree shape; values are plain strings at the type level. */
+export type Messages = DeepStringify<typeof ptBR>
 
 /** English must implement every key present in Portuguese (compile-time check). */
 export const messages: Record<Locale, Messages> = {

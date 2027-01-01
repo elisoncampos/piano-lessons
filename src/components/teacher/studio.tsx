@@ -21,6 +21,7 @@ import { assess, observe, type Observation, type Report } from "@/lib/teacher/as
 import { clip, type Course, type Skill } from "@/lib/teacher/course"
 import { keyboardGuide } from "@/lib/teacher/guide"
 import { LEVELS, phases, reviewWindow, type Daily, type Profile, type Task } from "@/lib/teacher/plan"
+import { runtimeLocale } from "@/i18n/runtime"
 import { cn } from "@/lib/utils"
 import { useFocusKeyboard, useKeyboardDisplay } from "@/store/keyboard-view"
 import { useSettings, keyboardRange } from "@/store/settings"
@@ -370,7 +371,9 @@ function Attempt({ camera, ...props }: Props & { camera: Camera }) {
                         : showing === 5 && used < 5
                           ? "Esta tentativa já teve ajuda. Recomece neste nível para testar sua memória."
                           : showing === 2 && !handTutor
-                            ? "Ative o Tutor 3D no teclado ou siga os números."
+                            ? (runtimeLocale() === "en"
+                                ? "Turn on the 3D hand guide on the keyboard, or follow the numbers."
+                                : "Ative o Tutor 3D no teclado ou siga os números.")
                             : task.focus && showing !== 5
                               ? instruction[task.focus]
                               : help[showing - 1]}

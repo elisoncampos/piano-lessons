@@ -1,0 +1,1127 @@
+{
+  "parts": [
+    {
+      "id": "first-steps",
+      "title": "Primeiros passos",
+      "goal": "Ode to Joy"
+    },
+    {
+      "id": "rhythm-melodies",
+      "title": "Ritmo e melodias",
+      "goal": "Canção de ninar e Twinkle, Twinkle, Little Star"
+    },
+    {
+      "id": "left-hand",
+      "title": "A mão esquerda",
+      "goal": "a Canção de ninar com as duas mãos"
+    },
+    {
+      "id": "chords",
+      "title": "Acordes",
+      "goal": "Tema da vila"
+    },
+    {
+      "id": "game-sounds",
+      "title": "O som dos jogos",
+      "goal": "Fanfarra do herói e Korobeiniki, a música do Tetris"
+    },
+    {
+      "id": "your-repertoire",
+      "title": "Seu repertório",
+      "goal": "Clareira e uma música à sua escolha"
+    },
+    {
+      "id": "beyond-basics",
+      "title": "Depois do básico",
+      "optional": true
+    },
+    {
+      "id": "sight-reading",
+      "title": "Leitura de partitura"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "postura",
+      "title": "Postura e os dedos",
+      "part": "first-steps",
+      "steps": [
+        {
+          "title": "Três dedos, três teclas",
+          "text": "Sente-se de frente para o meio do piano, com os pés apoiados. Arredonde a mão sem apertar. Toque Dó, Ré e Mi com os dedos 1, 2 e 3."
+        },
+        {
+          "title": "Agora faça o caminho de volta",
+          "text": "Volte pelas mesmas teclas, começando pelo dedo 3. Solte uma tecla ao tocar a próxima."
+        }
+      ]
+    },
+    {
+      "id": "teclado",
+      "title": "Achando o Dó",
+      "part": "first-steps",
+      "steps": [
+        {
+          "title": "Encontre o Dó central",
+          "text": "O Dó do meio aparece como C4. Toque Dó, vá para a branca entre as duas pretas e volte ao Dó."
+        },
+        {
+          "title": "Toque um Dó",
+          "text": "Escolha qualquer oitava. Tente encontrar um Dó só pelo desenho das teclas."
+        }
+      ]
+    },
+    {
+      "id": "notas-brancas",
+      "title": "As sete notas",
+      "part": "first-steps",
+      "steps": [
+        {
+          "title": "O grupo de duas pretas",
+          "text": "Toque Dó, Ré e Mi. O Ré fica entre as duas pretas e o Mi logo depois delas."
+        },
+        {
+          "title": "O grupo de três pretas",
+          "text": "Mova a mão. Comece com o polegar no Fá e toque Fá, Sol, Lá e Si."
+        },
+        {
+          "title": "Encontre Sol, Mi e Fá",
+          "text": "Toque essas três notas na ordem pedida, na mesma oitava."
+        }
+      ]
+    },
+    {
+      "id": "posicao-do",
+      "title": "A posição de Dó",
+      "part": "first-steps",
+      "steps": [
+        {
+          "title": "Uma tecla por dedo",
+          "text": "Toque de Dó até Sol com a mão direita. Mantenha o pulso solto e deixe os dedos perto das teclas."
+        },
+        {
+          "title": "Suba e desça sem parar",
+          "text": "Toque de Dó até Sol e volte até Dó. Toque o Sol só uma vez. Procure manter o mesmo pulso."
+        }
+      ]
+    },
+    {
+      "id": "primeira-melodia",
+      "title": "Sua primeira música",
+      "part": "first-steps",
+      "steps": [
+        {
+          "title": "As primeiras quatro notas",
+          "text": "Ouça a demonstração de Ode to Joy. Depois toque Mi, Mi, Fá e Sol. Solte o Mi antes de repeti-lo."
+        },
+        {
+          "title": "Complete a primeira frase",
+          "text": "Volte ao começo e continue até o Ré longo. Escute quanto tempo dura cada nota."
+        },
+        {
+          "title": "Como começa a música?",
+          "text": "Toque de memória as quatro primeiras notas de Ode to Joy."
+        },
+        {
+          "title": "Ode to Joy inteira",
+          "text": "Toque a melodia com a mão direita. A segunda frase é parecida com a primeira, mas termina no Dó."
+        }
+      ]
+    },
+    {
+      "id": "ritmo",
+      "title": "Notas longas e curtas",
+      "part": "rhythm-melodies",
+      "steps": [
+        {
+          "title": "Música tem um pulso, como um relógio.",
+          "text": "Bata o pé devagar: 1, 2, 3, 4. Cada batida é um tempo."
+        },
+        {
+          "title": "Ouça notas que duram tempos diferentes.",
+          "text": "O tamanho da barra mostra quanto tempo segurar a tecla."
+        },
+        {
+          "title": "Nota curta: 1 tempo. Nota longa: 2 ou 4 tempos.",
+          "text": "Conte em voz alta enquanto segura."
+        },
+        {
+          "title": "Toque contando, e segure as notas longas.",
+          "text": "O app espera você, mas tente seguir o pulso."
+        },
+        {
+          "title": "Volte na Ode to Joy, contando os tempos.",
+          "text": "Antes, aperte Ouvir e conte junto."
+        }
+      ]
+    },
+    {
+      "id": "compasso-3",
+      "title": "Contando até 3",
+      "part": "rhythm-melodies",
+      "steps": [
+        {
+          "title": "Nem toda música conta até 4.",
+          "text": "Valsas e canções de ninar contam 1, 2, 3. 1, 2, 3."
+        },
+        {
+          "title": "Marque o primeiro tempo com um pouco mais de força.",
+          "text": "Deixe os outros dois mais leves e sinta o balanço."
+        },
+        {
+          "title": "Ouça esta canção de ninar, contando 1, 2, 3.",
+          "text": "A primeira nota de cada grupo é longa: dura 2 tempos."
+        },
+        {
+          "title": "Toque com a mão direita."
+        },
+        {
+          "title": "Bonito! Você acabou de tocar em 3.",
+          "text": "E a mão nem saiu da posição de Dó."
+        }
+      ]
+    },
+    {
+      "id": "mudar-posicao",
+      "title": "Abrindo a mão",
+      "part": "rhythm-melodies",
+      "steps": [
+        {
+          "title": "Às vezes a melodia passa do Sol.",
+          "text": "Aí a mão precisa abrir um pouco."
+        },
+        {
+          "title": "Em Twinkle, Twinkle, Little Star, o mindinho vai até o Lá.",
+          "text": "O dedo 4 fica no Sol e o 5 alcança o Lá, uma tecla depois."
+        },
+        {
+          "title": "Ouça o começo."
+        },
+        {
+          "title": "Toque o começo.",
+          "text": "Depois do Lá, a mão volta para a posição de Dó."
+        },
+        {
+          "title": "Agora a música inteira."
+        }
+      ]
+    },
+    {
+      "id": "escala-maior",
+      "title": "A escala e o polegar",
+      "part": "rhythm-melodies",
+      "steps": [
+        {
+          "title": "Uma escala é uma escadinha de notas.",
+          "text": "Você sobe uma tecla de cada vez, de Dó até o próximo Dó."
+        },
+        {
+          "title": "A escala de Dó usa só as teclas brancas.",
+          "text": "Dó, Ré, Mi, Fá, Sol, Lá, Si e Dó."
+        },
+        {
+          "title": "São 8 notas e você tem 5 dedos.",
+          "text": "O truque é passar o polegar por baixo da mão."
+        },
+        {
+          "title": "Toque Dó, Ré e Mi com os dedos 1, 2 e 3."
+        },
+        {
+          "title": "Com o 3 no Mi, passe o polegar por baixo até o Fá.",
+          "text": "O pulso não sobe. Quem anda é o polegar."
+        },
+        {
+          "title": "Daí é só seguir com 1, 2, 3, 4 e 5.",
+          "text": "Fá, Sol, Lá, Si e Dó."
+        },
+        {
+          "title": "Toque a escala de Dó subindo.",
+          "text": "Devagar. A próxima tecla e o dedo aparecem no teclado."
+        },
+        {
+          "title": "Agora subindo e descendo.",
+          "text": "Na volta, o dedo 3 passa por cima do polegar."
+        },
+        {
+          "title": "Com isso, a mão anda pelo teclado inteiro.",
+          "text": "As melodias dos jogos fazem isso o tempo todo."
+        }
+      ]
+    },
+    {
+      "id": "mao-esquerda",
+      "title": "A mão esquerda",
+      "part": "left-hand",
+      "steps": [
+        {
+          "title": "Agora é a vez da esquerda.",
+          "text": "Ela costuma tocar as notas graves, que dão a base da música."
+        },
+        {
+          "title": "Coloque o mindinho esquerdo no Dó abaixo do central.",
+          "text": "Os outros dedos ficam em Ré, Mi, Fá e Sol. O polegar fica no Sol."
+        },
+        {
+          "title": "Suba e desça com a esquerda."
+        },
+        {
+          "title": "Na esquerda, subir começa pelo mindinho.",
+          "text": "É o espelho da mão direita."
+        },
+        {
+          "title": "De novo, devagar."
+        }
+      ]
+    },
+    {
+      "id": "baixo",
+      "title": "Notas graves",
+      "part": "left-hand",
+      "steps": [
+        {
+          "title": "Uma nota grave e longa já faz uma base.",
+          "text": "É o que o baixo faz numa banda."
+        },
+        {
+          "title": "Ouça: Dó, Fá, Sol e Dó, cada um com 4 tempos."
+        },
+        {
+          "title": "Toque com a mão esquerda, segurando cada nota."
+        },
+        {
+          "title": "Dó, Fá e Sol são a base de muita música.",
+          "text": "Você vai encontrar esse trio de novo nos acordes."
+        }
+      ]
+    },
+    {
+      "id": "maos-juntas",
+      "title": "As duas mãos juntas",
+      "part": "left-hand",
+      "steps": [
+        {
+          "title": "Tocar com as duas mãos é o maior desafio do começo.",
+          "text": "O segredo: cada mão sozinha primeiro, depois juntas, devagar."
+        },
+        {
+          "title": "Primeiro, a mão direita."
+        },
+        {
+          "title": "Agora só a esquerda.",
+          "text": "Enquanto isso, o app toca a direita para você."
+        },
+        {
+          "title": "Agora juntas.",
+          "text": "Quando duas teclas acendem ao mesmo tempo, aperte as duas de uma vez."
+        },
+        {
+          "title": "As duas mãos."
+        },
+        {
+          "title": "Isso foi difícil, e você conseguiu!",
+          "text": "Se travar, volte para uma mão só. Todo pianista treina assim."
+        }
+      ]
+    },
+    {
+      "id": "triades-maiores",
+      "title": "Acordes maiores",
+      "part": "chords",
+      "steps": [
+        {
+          "title": "Um acorde é tocar três notas juntas.",
+          "text": "É ele que dá o clima por trás da melodia."
+        },
+        {
+          "title": "Dó maior tem Dó, Mi e Sol.",
+          "text": "Na cifra, só a letra: C."
+        },
+        {
+          "title": "Use os dedos 1, 3 e 5 da mão direita.",
+          "text": "Os dedos 2 e 4 ficam no ar, por cima das teclas puladas."
+        },
+        {
+          "title": "Toque o Dó maior (C)."
+        },
+        {
+          "title": "A receita: pegue uma tecla branca, pule uma, pegue, pule, pegue.",
+          "text": "Funciona começando em outras notas também."
+        },
+        {
+          "title": "Toque o Fá maior (F)."
+        },
+        {
+          "title": "Toque o Sol maior (G)."
+        },
+        {
+          "title": "Agora sem ajuda: o Dó maior (C)."
+        }
+      ]
+    },
+    {
+      "id": "triades-menores",
+      "title": "Acordes menores",
+      "part": "chords",
+      "steps": [
+        {
+          "title": "Acordes menores soam tristes ou misteriosos.",
+          "text": "Muito tema de floresta, caverna e despedida usa eles."
+        },
+        {
+          "title": "Lá menor tem Lá, Dó e Mi.",
+          "text": "Na cifra, um m depois da letra: Am."
+        },
+        {
+          "title": "Toque o Lá menor (Am).",
+          "text": "Só teclas brancas, dedos 1, 3 e 5."
+        },
+        {
+          "title": "Toque o Ré menor (Dm)."
+        },
+        {
+          "title": "Toque o Mi menor (Em)."
+        },
+        {
+          "title": "Do maior para o menor, só a nota do meio desce.",
+          "text": "Dó maior tem Mi. Dó menor tem Mi bemol, a preta ao lado."
+        },
+        {
+          "title": "Toque o Dó maior (C)."
+        },
+        {
+          "title": "Agora o Dó menor (Cm).",
+          "text": "Só o dedo do meio desce uma tecla."
+        }
+      ]
+    },
+    {
+      "id": "acompanhar",
+      "title": "Acompanhar com a esquerda",
+      "part": "chords",
+      "steps": [
+        {
+          "title": "Na maioria das músicas, a esquerda faz os acordes e a direita, a melodia.",
+          "text": "Vamos montar três acordes que quase não mexem a mão."
+        },
+        {
+          "title": "Dó maior, com o mindinho no Dó.",
+          "text": "Dedos 5, 3 e 1: Dó, Mi e Sol."
+        },
+        {
+          "title": "Fá maior, com o mindinho parado no Dó.",
+          "text": "Dedos 5, 2 e 1: Dó, Fá e Lá. São as notas do Fá, em outra ordem."
+        },
+        {
+          "title": "Sol com sétima: o mindinho desce para o Si.",
+          "text": "Dedos 5, 2 e 1: Si, Fá e Sol. Esse acorde pede para voltar ao Dó."
+        },
+        {
+          "title": "Toque os três, segurando cada um."
+        },
+        {
+          "title": "Ouça o Tema da vila.",
+          "text": "A direita faz a melodia. A esquerda segura esses acordes."
+        },
+        {
+          "title": "Toque a melodia com a direita."
+        },
+        {
+          "title": "Agora os acordes com a esquerda.",
+          "text": "O app toca a melodia junto."
+        },
+        {
+          "title": "As duas mãos juntas."
+        }
+      ]
+    },
+    {
+      "id": "arpejos",
+      "title": "Arpejos",
+      "part": "game-sounds",
+      "steps": [
+        {
+          "title": "Arpejo é um acorde tocado uma nota de cada vez.",
+          "text": "Em vez de apertar tudo junto, você sobe e desce por ele."
+        },
+        {
+          "title": "O Prelúdio de Final Fantasy é quase todo feito de arpejos.",
+          "text": "É aquele som de harpa que sobe e desce."
+        },
+        {
+          "title": "Arpejo de Dó: Dó, Mi, Sol e o Dó de cima.",
+          "text": "Dedos 1, 2, 3 e 5. A mão abre bem."
+        },
+        {
+          "title": "Ouça quatro acordes em arpejo.",
+          "text": "Dó, Lá menor, Fá e Sol."
+        },
+        {
+          "title": "Toque, um acorde de cada vez.",
+          "text": "A mão pula para o próximo acorde e mantém o formato."
+        },
+        {
+          "title": "Se tiver pedal, pise nele e segure.",
+          "text": "As notas continuam soando juntas, e o arpejo vira uma cascata."
+        },
+        {
+          "title": "O prelúdio inteiro, com a esquerda no baixo."
+        }
+      ]
+    },
+    {
+      "id": "fanfarra",
+      "title": "Fanfarra de herói",
+      "part": "game-sounds",
+      "steps": [
+        {
+          "title": "Toda aventura começa com uma fanfarra.",
+          "text": "Pense na abertura de Dragon Quest: firme, como um desfile."
+        },
+        {
+          "title": "O segredo é o ritmo: longa, curtinha, longa.",
+          "text": "A nota curta empurra para a próxima."
+        },
+        {
+          "title": "Ouça a Fanfarra do herói."
+        },
+        {
+          "title": "Toque a melodia.",
+          "text": "Toque firme, com a ponta do dedo."
+        },
+        {
+          "title": "Agora com os acordes na esquerda.",
+          "text": "São os mesmos três acordes do Tema da vila."
+        }
+      ]
+    },
+    {
+      "id": "tom-menor",
+      "title": "Melodias em tom menor",
+      "part": "game-sounds",
+      "steps": [
+        {
+          "title": "Batalhas e temas sombrios usam muito o tom menor.",
+          "text": "Ys, Chrono Trigger e Final Fantasy estão cheios deles."
+        },
+        {
+          "title": "A posição de Lá menor começa com o polegar no Lá.",
+          "text": "Lá, Si, Dó, Ré e Mi. Só teclas brancas, mas a casa agora é o Lá."
+        },
+        {
+          "title": "Suba e desça na posição de Lá menor."
+        },
+        {
+          "title": "Ouça Korobeiniki, uma canção russa antiga.",
+          "text": "Você conhece: é a música do Tetris."
+        },
+        {
+          "title": "Toque o começo. Ele cabe inteiro nessa posição."
+        },
+        {
+          "title": "Agora a música toda.",
+          "text": "Na segunda parte a mão muda de lugar. Siga os números dos dedos."
+        }
+      ]
+    },
+    {
+      "id": "floresta",
+      "title": "O som da floresta",
+      "part": "your-repertoire",
+      "steps": [
+        {
+          "title": "Vamos explorar o modo lídio.",
+          "text": "No fim da aula você vai tocar Clareira com as duas mãos."
+        },
+        {
+          "title": "Tudo gira em torno do Fá.",
+          "text": "O Fá é a casa: a música sai dele e volta para ele."
+        },
+        {
+          "title": "Ouça a diferença: primeiro com Si bemol, depois com Si.",
+          "text": "O primeiro soa comum. O segundo soa mágico, meio travesso."
+        },
+        {
+          "title": "O segredo é o Si branco em cima do Fá.",
+          "text": "Esse som tem nome: modo lídio. Você só precisa lembrar de Fá com Si."
+        },
+        {
+          "title": "Polegar no Fá, logo acima do Dó central.",
+          "text": "Indicador no Lá e médio no Si. O Sol fica livre, embaixo da mão."
+        },
+        {
+          "title": "Fá, Lá, Si. Suba e desça.",
+          "text": "A mão fica parada. Só os dedos se mexem."
+        },
+        {
+          "title": "Ouça o movimento de ida e volta.",
+          "text": "Repare em que nota a melodia muda de direção."
+        },
+        {
+          "title": "Repita o exercício com a mão relaxada."
+        },
+        {
+          "title": "Para a música toda, a mão abre mais um pouco.",
+          "text": "Anelar no Dó e mindinho no Ré. Cinco dedos: Fá, Lá, Si, Dó e Ré."
+        },
+        {
+          "title": "Passeie pelas cinco notas.",
+          "text": "As barras curtinhas são notas rápidas. Comece devagar."
+        },
+        {
+          "title": "Agora a esquerda: o vaivém da floresta.",
+          "text": "Acorde de Fá, acorde de Sol, e de volta. Esse balanço deixa a música no ar."
+        },
+        {
+          "title": "O acorde de Fá na esquerda.",
+          "text": "Mindinho no Fá, médio no Lá, polegar no Dó."
+        },
+        {
+          "title": "Para o Sol, a mão inteira anda uma tecla para a direita.",
+          "text": "O formato não muda: Sol, Si e Ré."
+        },
+        {
+          "title": "Vá e volte entre os dois.",
+          "text": "Levante a mão inteira e pouse uma tecla ao lado."
+        },
+        {
+          "title": "Juntando tudo: Clareira.",
+          "text": "Uma música feita para o app, com as mesmas notas e o mesmo vaivém."
+        },
+        {
+          "title": "Toque a melodia.",
+          "text": "O app toca os acordes junto."
+        },
+        {
+          "title": "Agora as duas mãos.",
+          "text": "Os acordes mudam no começo de cada compasso."
+        }
+      ]
+    },
+    {
+      "id": "sua-musica",
+      "title": "Qualquer música que você quiser",
+      "part": "your-repertoire",
+      "steps": [
+        {
+          "title": "Escolha uma música para estudar em trechos curtos.",
+          "text": "Comece com uma frase que você já consegue cantar de memória."
+        },
+        {
+          "title": "Ache um arquivo MIDI da música.",
+          "text": "Procure o nome da música seguido de piano MIDI. Versões para piano solo funcionam melhor."
+        },
+        {
+          "title": "Na aba Músicas, importe o arquivo.",
+          "text": "O app separa as mãos e vira uma aula nota por nota, igual às daqui.",
+          "linkLabel": "Abrir Músicas",
+          "linkTo": "/musicas"
+        },
+        {
+          "title": "Aprenda em pedaços.",
+          "text": "Ouça, toque a direita sozinha, depois a esquerda, depois juntas. Um trecho de cada vez."
+        },
+        {
+          "title": "E devagar. Sempre devagar.",
+          "text": "A velocidade vem sozinha com a repetição."
+        }
+      ]
+    },
+    {
+      "id": "inversoes",
+      "title": "Inversões",
+      "part": "beyond-basics",
+      "steps": [
+        {
+          "title": "Dá para tocar as notas de um acorde em outra ordem.",
+          "text": "Continua o mesmo acorde. Só muda a nota de baixo."
+        },
+        {
+          "title": "O jeito normal: Dó embaixo.",
+          "text": "Dedos 1, 3 e 5."
+        },
+        {
+          "title": "Leve o Dó lá para cima: Mi, Sol, Dó.",
+          "text": "É a 1ª inversão, escrita C/E. Dedos 1, 2 e 5."
+        },
+        {
+          "title": "Toque C com o Mi embaixo (C/E)."
+        },
+        {
+          "title": "Leve o Mi para cima também: Sol, Dó, Mi.",
+          "text": "É a 2ª inversão, escrita C/G. Dedos 1, 3 e 5."
+        },
+        {
+          "title": "Toque C com o Sol embaixo (C/G)."
+        },
+        {
+          "title": "Inversões servem para trocar de acorde mexendo pouco a mão.",
+          "text": "Foi o que você fez na esquerda: o Fá com o Dó embaixo (F/C)."
+        },
+        {
+          "title": "Toque C."
+        },
+        {
+          "title": "Agora F com o Dó embaixo (F/C)."
+        },
+        {
+          "title": "E volte para C."
+        }
+      ]
+    },
+    {
+      "id": "tetrades",
+      "title": "Acordes com sétima",
+      "part": "beyond-basics",
+      "steps": [
+        {
+          "title": "Empilhe mais uma nota e o acorde fica mais rico.",
+          "text": "Essa quarta nota se chama sétima. Chrono Trigger usa muito esse som."
+        },
+        {
+          "title": "C7M: Dó maior mais o Si.",
+          "text": "Som suave, sonhador."
+        },
+        {
+          "title": "Toque C7M."
+        },
+        {
+          "title": "G7: Sol maior mais o Fá.",
+          "text": "Som de tensão, que pede para voltar ao C."
+        },
+        {
+          "title": "Toque G7."
+        },
+        {
+          "title": "Dm7: Ré menor mais o Dó.",
+          "text": "Som relaxado."
+        },
+        {
+          "title": "Toque Dm7."
+        },
+        {
+          "title": "Agora sem ajuda: Am7."
+        }
+      ]
+    },
+    {
+      "id": "menor-harmonica",
+      "title": "O som épico do tom menor",
+      "part": "beyond-basics",
+      "steps": [
+        {
+          "title": "Em Lá menor, troque o Sol por Sol sustenido.",
+          "text": "Essa escala se chama menor harmônica. Soa épica, quase árabe."
+        },
+        {
+          "title": "Toque a escala de Lá menor harmônica."
+        },
+        {
+          "title": "Com o Sol sustenido nasce o E7.",
+          "text": "Mi, Sol sustenido, Si e Ré. É o acorde de suspense das batalhas."
+        },
+        {
+          "title": "Toque E7."
+        },
+        {
+          "title": "Agora resolva no Am.",
+          "text": "Ouviu como ele chega em casa?"
+        }
+      ]
+    },
+    {
+      "id": "ler-sol",
+      "title": "Clave de Sol",
+      "part": "sight-reading",
+      "steps": [
+        {
+          "title": "Da linha extra até o Mi",
+          "text": "Toque Dó, Ré, Mi e Ré. A linha dourada indica a nota da vez. Observe a altura de cada bolinha e a tecla correspondente."
+        },
+        {
+          "title": "Leia quatro notas",
+          "text": "Agora só com a partitura. Toque cada nota que chega à linha dourada."
+        }
+      ]
+    },
+    {
+      "id": "ler-ritmo",
+      "title": "Duração e pausas",
+      "part": "sight-reading",
+      "steps": [
+        {
+          "title": "Veja quanto tempo segurar",
+          "text": "Conte até quatro por compasso. Toque Dó por dois tempos, Ré e Mi por um cada, e Sol por quatro. Ouça a demonstração."
+        },
+        {
+          "title": "Deixe a pausa soar",
+          "text": "Aguarde um tempo no sinal de pausa após a primeira nota. Vou observar os intervalos entre os ataques."
+        }
+      ]
+    },
+    {
+      "id": "ler-fa",
+      "title": "Clave de Fá",
+      "part": "sight-reading",
+      "steps": [
+        {
+          "title": "Localize o Fá",
+          "text": "Comece com o indicador esquerdo no Fá abaixo do Dó central e desça pelas teclas brancas até o Dó. No computador, use Z para descer uma oitava e X para voltar."
+        },
+        {
+          "title": "Leia na clave de Fá",
+          "text": "Toque o novo desenho com a mão esquerda. Use os dois pontos para se localizar."
+        }
+      ]
+    },
+    {
+      "id": "ler-juntas",
+      "title": "Duas pautas, duas mãos",
+      "part": "sight-reading",
+      "steps": [
+        {
+          "title": "Alinhe as mãos",
+          "text": "Toque dois Dós e sustente o mais grave enquanto a direita avança. No computador, ajuste a oitava com Z ou X até A tocar Dó3 e K tocar Dó4."
+        },
+        {
+          "title": "Leia as duas pautas",
+          "text": "Toque juntas as notas que atravessam a linha dourada ao mesmo tempo."
+        }
+      ]
+    }
+  ],
+  "foundations": [
+    {
+      "id": "postura",
+      "title": "Postura e os dedos",
+      "aim": "Prepare a mão direita e toque suas três primeiras notas.",
+      "question": "Qual é o dedo 1 da mão direita?",
+      "answers": [
+        "Indicador",
+        "Polegar",
+        "Mindinho"
+      ],
+      "explanation": "Nas duas mãos, o polegar é o 1. Depois vêm indicador (2), médio (3), anelar (4) e mindinho (5).",
+      "steps": [
+        {
+          "title": "Três dedos, três teclas",
+          "text": "Sente-se de frente para o meio do piano, com os pés apoiados. Arredonde a mão sem apertar. Toque Dó, Ré e Mi com os dedos 1, 2 e 3.",
+          "hint": "Comece com o polegar na branca logo antes de duas pretas."
+        },
+        {
+          "title": "Agora faça o caminho de volta",
+          "text": "Volte pelas mesmas teclas, começando pelo dedo 3. Solte uma tecla ao tocar a próxima.",
+          "hint": "Comece pelo Mi. Volte uma tecla branca por vez até o polegar."
+        }
+      ]
+    },
+    {
+      "id": "teclado",
+      "title": "Achando o Dó",
+      "aim": "Use as teclas pretas para encontrar o Dó em qualquer oitava.",
+      "question": "Onde fica o Dó?",
+      "answers": [
+        "Entre duas pretas",
+        "Antes de três pretas",
+        "Antes de duas pretas"
+      ],
+      "explanation": "As pretas formam grupos de duas e de três. A branca logo à esquerda do grupo de duas é o Dó. A letra C representa essa nota.",
+      "steps": [
+        {
+          "title": "Encontre o Dó central",
+          "text": "O Dó do meio aparece como C4. Toque Dó, vá para a branca entre as duas pretas e volte ao Dó.",
+          "hint": "A branca entre as duas pretas é o Ré."
+        },
+        {
+          "title": "Toque um Dó",
+          "text": "Escolha qualquer oitava. Tente encontrar um Dó só pelo desenho das teclas.",
+          "hint": "Procure duas teclas pretas juntas. Olhe a tecla branca logo à esquerda."
+        }
+      ]
+    },
+    {
+      "id": "notas-brancas",
+      "title": "As sete notas",
+      "aim": "Reconheça as sete notas pelas letras e pelos grupos de teclas pretas.",
+      "question": "Qual nota vem logo depois do Mi nas teclas brancas?",
+      "answers": [
+        "Fá",
+        "Sol",
+        "Ré"
+      ],
+      "explanation": "Dó, Ré, Mi, Fá, Sol, Lá e Si correspondem a C, D, E, F, G, A e B. Depois do Si, o desenho recomeça no Dó.",
+      "steps": [
+        {
+          "title": "O grupo de duas pretas",
+          "text": "Toque Dó, Ré e Mi. O Ré fica entre as duas pretas e o Mi logo depois delas.",
+          "hint": "Use o indicador no Ré, entre o polegar e o médio."
+        },
+        {
+          "title": "O grupo de três pretas",
+          "text": "Mova a mão. Comece com o polegar no Fá e toque Fá, Sol, Lá e Si.",
+          "hint": "O Fá é a branca logo antes de três pretas. O Si fica depois da última."
+        },
+        {
+          "title": "Encontre Sol, Mi e Fá",
+          "text": "Toque essas três notas na ordem pedida, na mesma oitava.",
+          "hint": "Sol fica entre as duas primeiras pretas do grupo de três. Mi e Fá são vizinhas."
+        }
+      ]
+    },
+    {
+      "id": "posicao-do",
+      "title": "A posição de Dó",
+      "aim": "Suba e desça pelas cinco teclas que vai usar na melodia.",
+      "question": "Com o polegar direito no Dó e um dedo em cada branca, quem toca o Sol?",
+      "answers": [
+        "O médio",
+        "O anelar",
+        "O mindinho"
+      ],
+      "explanation": "Na posição de Dó, cada dedo da direita cuida de uma tecla. O polegar toca Dó, o indicador Ré, o médio Mi, o anelar Fá e o mindinho Sol.",
+      "steps": [
+        {
+          "title": "Uma tecla por dedo",
+          "text": "Toque de Dó até Sol com a mão direita. Mantenha o pulso solto e deixe os dedos perto das teclas.",
+          "hint": "Use os cinco dedos em ordem, do polegar ao mindinho."
+        },
+        {
+          "title": "Suba e desça sem parar",
+          "text": "Toque de Dó até Sol e volte até Dó. Toque o Sol só uma vez. Procure manter o mesmo pulso.",
+          "hint": "Na volta, use os dedos 4, 3, 2 e 1. Volte pelo Fá."
+        }
+      ]
+    },
+    {
+      "id": "primeira-melodia",
+      "title": "Sua primeira música",
+      "aim": "Junte as cinco notas da mão direita para tocar Ode to Joy, de Beethoven.",
+      "question": "A melodia começa no Mi. Na posição de Dó, com qual dedo você começa?",
+      "answers": [
+        "1 · Polegar",
+        "3 · Médio",
+        "5 · Mindinho"
+      ],
+      "explanation": "O Mi fica no meio da posição de Dó. Comece com o dedo 3 e deixe o anelar e o mindinho prontos para Fá e Sol.",
+      "steps": [
+        {
+          "title": "As primeiras quatro notas",
+          "text": "Ouça a demonstração de Ode to Joy. Depois toque Mi, Mi, Fá e Sol. Solte o Mi antes de repeti-lo.",
+          "hint": "Dedos 3, 3, 4 e 5."
+        },
+        {
+          "title": "Complete a primeira frase",
+          "text": "Volte ao começo e continue até o Ré longo. Escute quanto tempo dura cada nota.",
+          "hint": "Depois das quatro primeiras notas, repita o Sol e desça até o Ré."
+        },
+        {
+          "title": "Como começa a música?",
+          "text": "Toque de memória as quatro primeiras notas de Ode to Joy.",
+          "hint": "Comece com o dedo 3 duas vezes. Depois avance duas teclas brancas."
+        },
+        {
+          "title": "Ode to Joy inteira",
+          "text": "Toque a melodia com a mão direita. A segunda frase é parecida com a primeira, mas termina no Dó.",
+          "hint": "Na última parte, toque Ré, Dó e repita o Dó."
+        }
+      ]
+    },
+    {
+      "id": "ler-sol",
+      "title": "Clave de Sol",
+      "aim": "Leia Dó, Ré e Mi na pauta da mão direita.",
+      "question": "Quando as notas sobem na pauta, para que lado você toca?",
+      "answers": [
+        "Para a esquerda",
+        "Para a direita",
+        "Na mesma tecla"
+      ],
+      "explanation": "Leia da esquerda para a direita. Na clave de Sol, o Dó central tem um risquinho abaixo das cinco linhas. O Ré fica logo acima dele e o Mi na primeira linha, contando de baixo.",
+      "steps": [
+        {
+          "title": "Da linha extra até o Mi",
+          "text": "Toque Dó, Ré, Mi e Ré. A linha dourada indica a nota da vez. Observe a altura de cada bolinha e a tecla correspondente.",
+          "hint": "Encontre o Dó pelo pequeno traço que atravessa a nota."
+        },
+        {
+          "title": "Leia quatro notas",
+          "text": "Agora só com a partitura. Toque cada nota que chega à linha dourada.",
+          "hint": "A primeira nota está na linha de baixo da pauta. Essa linha é o Mi."
+        }
+      ]
+    },
+    {
+      "id": "ler-ritmo",
+      "title": "Duração e pausas",
+      "aim": "Relacione o formato das notas com o comprimento das barras.",
+      "question": "Em 4/4, quantos tempos vale a nota vazada com haste?",
+      "answers": [
+        "Um tempo",
+        "Dois tempos",
+        "Quatro tempos"
+      ],
+      "explanation": "A semínima tem cabeça cheia e vale um tempo. A mínima é vazada, tem haste e vale dois. A semibreve é vazada sem haste e vale quatro. O sinal entre notas indica silêncio.",
+      "steps": [
+        {
+          "title": "Veja quanto tempo segurar",
+          "text": "Conte até quatro por compasso. Toque Dó por dois tempos, Ré e Mi por um cada, e Sol por quatro. Ouça a demonstração.",
+          "hint": "O comprimento da barra acompanha a duração escrita."
+        },
+        {
+          "title": "Deixe a pausa soar",
+          "text": "Aguarde um tempo no sinal de pausa após a primeira nota. Vou observar os intervalos entre os ataques.",
+          "hint": "Conte um no Dó, dois em silêncio, três e quatro no Ré."
+        }
+      ]
+    },
+    {
+      "id": "ler-fa",
+      "title": "Clave de Fá",
+      "aim": "Encontre as notas graves com a mão esquerda.",
+      "question": "Qual linha os dois pontos da clave de Fá cercam?",
+      "answers": [
+        "A primeira de baixo",
+        "A quarta de baixo",
+        "A terceira de baixo"
+      ],
+      "explanation": "Os dois pontos marcam a linha do Fá. Descendo pela pauta, vêm Mi no espaço abaixo, Ré na linha central e Dó no espaço logo abaixo do Ré.",
+      "steps": [
+        {
+          "title": "Localize o Fá",
+          "text": "Comece com o indicador esquerdo no Fá abaixo do Dó central e desça pelas teclas brancas até o Dó. No computador, use Z para descer uma oitava e X para voltar.",
+          "hint": "O mindinho esquerdo toca o Dó grave."
+        },
+        {
+          "title": "Leia na clave de Fá",
+          "text": "Toque o novo desenho com a mão esquerda. Use os dois pontos para se localizar.",
+          "hint": "O primeiro espaço abaixo da linha do meio é o Dó."
+        }
+      ]
+    },
+    {
+      "id": "ler-juntas",
+      "title": "Duas pautas, duas mãos",
+      "aim": "Leia notas simultâneas nas claves de Sol e Fá.",
+      "question": "O que fazer quando uma nota está exatamente acima da outra?",
+      "answers": [
+        "Tocar juntas",
+        "Tocar primeiro a de baixo",
+        "Alternar as mãos"
+      ],
+      "explanation": "Notas alinhadas na vertical começam juntas. Aqui a mão direita lê a pauta de cima em azul e a esquerda lê a de baixo em laranja.",
+      "steps": [
+        {
+          "title": "Alinhe as mãos",
+          "text": "Toque dois Dós e sustente o mais grave enquanto a direita avança. No computador, ajuste a oitava com Z ou X até A tocar Dó3 e K tocar Dó4.",
+          "hint": "Os polegares ficam voltados para o centro do teclado."
+        },
+        {
+          "title": "Leia as duas pautas",
+          "text": "Toque juntas as notas que atravessam a linha dourada ao mesmo tempo.",
+          "hint": "Comece com dois Mis separados por uma oitava."
+        }
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "acordes-esquerda",
+      "title": "Dó, Fá e Sol na mão esquerda"
+    },
+    {
+      "id": "baixo",
+      "title": "Notas graves"
+    },
+    {
+      "id": "clareira",
+      "title": "Clareira",
+      "credit": "Composição original do app",
+      "about": "Explore o modo lídio com o Si natural e a alternância entre os acordes de Fá e Sol."
+    },
+    {
+      "id": "estrelinha",
+      "title": "Twinkle, Twinkle, Little Star",
+      "credit": "Canção folclórica · domínio público",
+      "about": "Você já conhece. Aqui a mão abre para alcançar uma nota a mais."
+    },
+    {
+      "id": "estrelinha-inicio",
+      "title": "Twinkle, Twinkle, Little Star (começo)",
+      "credit": "Canção folclórica · domínio público",
+      "about": "Você já conhece. Aqui a mão abre para alcançar uma nota a mais."
+    },
+    {
+      "id": "fanfarra",
+      "title": "Fanfarra do herói",
+      "credit": "Composição original do app",
+      "about": "Abertura de aventura: notas firmes, saltos e ritmo de marcha."
+    },
+    {
+      "id": "floresta-compara",
+      "title": "Si bemol e Si"
+    },
+    {
+      "id": "floresta-passos",
+      "title": "Cinco notas da floresta"
+    },
+    {
+      "id": "floresta-tres",
+      "title": "Fá, Lá, Si"
+    },
+    {
+      "id": "korobeiniki",
+      "title": "Korobeiniki",
+      "credit": "Canção folclórica russa · domínio público",
+      "about": "Tom menor e ritmo animado. É a melodia que ficou famosa no Tetris."
+    },
+    {
+      "id": "korobeiniki-inicio",
+      "title": "Korobeiniki",
+      "credit": "Canção folclórica russa · domínio público",
+      "about": "Tom menor e ritmo animado. É a melodia que ficou famosa no Tetris."
+    },
+    {
+      "id": "ninar",
+      "title": "Canção de ninar",
+      "credit": "Composição original do app",
+      "about": "Lenta e contada em 3, como as canções de ninar dos jogos de aventura."
+    },
+    {
+      "id": "ode",
+      "title": "Ode to Joy",
+      "credit": "Beethoven · domínio público",
+      "about": "A primeira música de quase todo pianista. Só cinco notas, uma para cada dedo."
+    },
+    {
+      "id": "ode-inicio",
+      "title": "Ode to Joy (começo)",
+      "credit": "Beethoven · domínio público",
+      "about": "A primeira música de quase todo pianista. Só cinco notas, uma para cada dedo."
+    },
+    {
+      "id": "preludio",
+      "title": "Prelúdio em arpejos",
+      "credit": "Composição original do app",
+      "about": "Acordes tocados uma nota de cada vez, subindo e descendo, como uma harpa."
+    },
+    {
+      "id": "preludio-inicio",
+      "title": "Prelúdio em arpejos",
+      "credit": "Composição original do app",
+      "about": "Acordes tocados uma nota de cada vez, subindo e descendo, como uma harpa."
+    },
+    {
+      "id": "ritmo",
+      "title": "Notas longas e curtas"
+    },
+    {
+      "id": "vaivem",
+      "title": "Fá e Sol na esquerda"
+    },
+    {
+      "id": "vila",
+      "title": "Tema da vila",
+      "credit": "Composição original do app",
+      "about": "Clima de cidade tranquila de RPG, com acordes na mão esquerda."
+    }
+  ]
+}

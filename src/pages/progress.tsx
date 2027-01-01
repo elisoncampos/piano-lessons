@@ -1,6 +1,6 @@
 import { hiddenMusic } from "@/content/visibility"
+import { Link, useLocale, useMessages, useT } from "@/i18n"
 import { useEffect, useLayoutEffect, useState } from "react"
-import { Link } from "react-router"
 import {
   ArrowRightIcon,
   BookOpenIcon,
@@ -28,7 +28,6 @@ import { exportData, staticSite, useAccount, useAdmin } from "@/store/account"
 import { useJournal } from "@/store/journal"
 import { useProgress } from "@/store/progress"
 import {
-  categories,
   dailyGoals,
   emptyDay,
   kinds,
@@ -61,12 +60,25 @@ const medals = [
   TrophyIcon,
 ]
 const links = { lesson: "/aprender", song: "/musicas", scale: "/escalas", chord: "/acordes", quiz: "/treino" }
-const fmt = (day: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(day + "T12:00:00").toLocaleDateString("pt-BR", options).replace(".", "")
-const short = (day: string) => fmt(day, { day: "numeric", month: "short" })
+
+function useDayFormat() {
+  const locale = useLocale()
+  const tag = locale === "en" ? "en-US" : "pt-BR"
+  const fmt = (day: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(day + "T12:00:00").toLocaleDateString(tag, options).replace(".", "")
+  return {
+    tag,
+    fmt,
+    short: (day: string) => fmt(day, { day: "numeric", month: "short" }),
+  }
+}
+
 const percent = (n: number, d: number) => (d ? Math.round(n / d) + "%" : "—")
 
 function Week({ journal, today, target }: { journal: Journal; today: string; target: number }) {
+  const m = useMessages()
+  const t = useT()
+  const { fmt, short } = useDayFormat()
   const [offset, move] = useState(0)
   const [selection, select] = useState<string>()
   const end = shiftDay(today, offset * 7)
@@ -78,10 +90,10 @@ function Week({ journal, today, target }: { journal: Journal; today: string; tar
   const chosen = week.find((d) => d.key === selection)
   const max = Math.max(target, ...week.map((d) => d.xp))
   const totals = week.reduce(
-    (t, { stats, xp }) => ({
-      xp: t.xp + xp,
-      accuracy: t.accuracy + stats.accuracy,
-      assessed: t.assessed + stats.assessed,
+    (tally, { stats, xp }) => ({
+      xp: tally.xp + xp,
+      accuracy: tally.accuracy + stats.accuracy,
+      assessed: tally.assessed + stats.assessed,
     }),
     { xp: 0, accuracy: 0, assessed: 0 }
   )
@@ -89,12 +101,12 @@ function Week({ journal, today, target }: { journal: Journal; today: string; tar
   return (
     <section className={box}>
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <h2 className={heading}>Atividade</h2>
+        <h2 className={heading}>{m.progress.activity}</h2>
         <div className="flex items-center gap-1 text-xs">
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Semana anterior"
+            aria-label={m.progress.prevWeek}
             onClick={() => move(offset - 1)}
           >
             <ChevronLeftIcon />
@@ -103,7 +115,7 @@ function Week({ journal, today, target }: { journal: Journal; today: string; tar
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Próxima semana"
+            aria-label={m.progress.nextWeek}
             disabled={!offset}
             onClick={() => move(offset + 1)}
           >
@@ -113,8 +125,13 @@ function Week({ journal, today, target }: { journal: Journal; today: string; tar
       </div>
       <p aria-live="polite" className={muted + " mt-2"}>
         <strong className="text-foreground">{result.xp} XP </strong>
-        {chosen ? "em " + short(chosen.key) : offset ? "nesses 7 dias" : "nos últimos 7 dias"}
-        {result.assessed > 0 && " · " + percent(result.accuracy, result.assessed) + " de precisão"}
+        {chosen
+          ? t("progress.xpOnDay", { day: short(chosen.key) })
+          : offset
+            ? m.progress.xpThoseDays
+            : m.progress.xpLastDays}
+        {result.assessed > 0 &&
+          " · " + percent(result.accuracy, result.assessed) + " " + m.progress.accuracyOf}
       </p>
       <div className="relative mt-5 grid grid-cols-7 gap-1">
         <div className="pointer-events-none absolute inset-x-0 top-5 h-24">
@@ -151,7 +168,7 @@ function Week({ journal, today, target }: { journal: Journal; today: string; tar
                 key === today && "font-bold text-foreground"
               )}
             >
-              {key === today ? "Hoje" : fmt(key, { weekday: "short" })}
+              {key === today ? m.progress.today : fmt(key, { weekday: "short" })}
             </span>
           </button>
         ))}
@@ -159,25 +176,27 @@ function Week({ journal, today, target }: { journal: Journal; today: string; tar
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <i className="size-2 rounded-full bg-amber-400" />
-          Em prática
+          {m.progress.inPractice}
         </span>
         <span className="flex items-center gap-1.5">
           <i className="size-2 rounded-full bg-emerald-500" />
-          Meta atingida
+          {m.progress.goalHit}
         </span>
-        <span className="ml-auto">Meta atual · {target} XP</span>
+        <span className="ml-auto">{t("progress.currentGoal", { n: target })}</span>
       </div>
     </section>
   )
 }
 
 function Daily({ stats, target }: { stats: ReturnType<typeof summarize>; target: number }) {
+  const m = useMessages()
+  const t = useT()
   const day = stats.today
   const xp = points(day)
   const missions = [
-    { label: "Pratique uma música", done: day.song > 0, to: "/musicas" },
-    { label: "Toque uma escala ou acorde", done: day.scale + day.chord > 0, to: "/escalas" },
-    { label: "Complete uma aula ou acerte um quiz", done: day.lesson + day.quiz > 0, to: "/treino" },
+    { label: m.progress.missionSong, done: day.song > 0, to: "/musicas" },
+    { label: m.progress.missionScaleChord, done: day.scale + day.chord > 0, to: "/escalas" },
+    { label: m.progress.missionLessonQuiz, done: day.lesson + day.quiz > 0, to: "/treino" },
   ]
   const user = useAccount((s) => s.user)
   return (
@@ -204,24 +223,24 @@ function Daily({ stats, target }: { stats: ReturnType<typeof summarize>; target:
           )}
         </div>
         <div>
-          <h2 className={heading}>{xp >= target ? "Meta atingida!" : "Meta de hoje"}</h2>
+          <h2 className={heading}>{xp >= target ? m.progress.goalReached : m.progress.todaysGoal}</h2>
           <p className={muted}>
-            {xp} de {target} XP
+            {xp} {m.progress.of} {target} XP
           </p>
           {user ? (
             <Link className="text-xs font-medium underline underline-offset-2" to="/conta">
-              Ajustar meta
+              {m.progress.adjustGoal}
             </Link>
           ) : (
             <select
-              aria-label="Meta diária"
+              aria-label={m.progress.dailyGoalAria}
               className="mt-1 text-xs"
               value={target}
               onChange={(e) => useJournal.setState({ target: Number(e.target.value) })}
             >
               {dailyGoals.map((n) => (
                 <option key={n} value={n}>
-                  {n} XP por dia
+                  {t("progress.xpPerDay", { n })}
                 </option>
               ))}
             </select>
@@ -230,16 +249,21 @@ function Daily({ stats, target }: { stats: ReturnType<typeof summarize>; target:
       </div>
       <div className="mt-5 grid gap-2.5 border-t pt-4">
         <h3 className="flex justify-between text-sm font-semibold">
-          Missões diárias{" "}
-          <span className="text-muted-foreground">{missions.filter((m) => m.done).length} / 3</span>
+          {m.progress.dailyQuests}{" "}
+          <span className="text-muted-foreground">
+            {missions.filter((mission) => mission.done).length} / 3
+          </span>
         </h3>
-        {missions.map((m) => (
-          <Link key={m.label} to={m.to} className="flex items-center gap-2 text-sm hover:underline">
+        {missions.map((mission) => (
+          <Link key={mission.label} to={mission.to} className="flex items-center gap-2 text-sm hover:underline">
             <CircleCheckIcon
-              className={cn("size-4 shrink-0", m.done ? "text-emerald-500" : "text-muted-foreground/60")}
+              className={cn(
+                "size-4 shrink-0",
+                mission.done ? "text-emerald-500" : "text-muted-foreground/60"
+              )}
             />
-            <span className={m.done ? "text-muted-foreground line-through" : ""}>{m.label}</span>
-            {!m.done && <ChevronRightIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />}
+            <span className={mission.done ? "text-muted-foreground line-through" : ""}>{mission.label}</span>
+            {!mission.done && <ChevronRightIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />}
           </Link>
         ))}
       </div>
@@ -248,11 +272,17 @@ function Daily({ stats, target }: { stats: ReturnType<typeof summarize>; target:
 }
 
 export function ProgressPage() {
+  const m = useMessages()
+  const t = useT()
+  const locale = useLocale()
+  const { tag, short } = useDayFormat()
   const { user, status } = useAccount()
   const { journal, target } = useJournal()
   const admin = useAdmin()
-  const recent = journal.recent.filter(({kind, title, lesson}) =>
-    (kind !== "lesson" && kind !== "song") || admin || !hiddenMusic(title, lesson))
+  const recent = journal.recent.filter(
+    ({ kind, title, lesson }) =>
+      (kind !== "lesson" && kind !== "song") || admin || !hiddenMusic(title, lesson)
+  )
   const lessons = useProgress((s) => s.lessonsDone)
   const [today, setToday] = useState(() => localDate(Date.now()))
   const [more, showMore] = useState(false)
@@ -274,23 +304,29 @@ export function ProgressPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1140px] gap-5 px-4 py-6 sm:px-7 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Meu progresso</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{m.progress.title}</h1>
         {user ? (
           <Link to="/conta" className={muted + " max-w-full truncate hover:underline"}>
             {user.name} ·{" "}
-            {status === "synced" ? "Sincronizado" : status === "saving" ? "Salvando…" : "Ver conta"}
+            {status === "synced"
+              ? m.progress.synced
+              : status === "saving"
+                ? m.progress.saving
+                : m.progress.seeAccount}
           </Link>
         ) : staticSite ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className={muted}>Progresso salvo neste navegador</span>
+            <span className={muted}>{m.progress.savedLocally}</span>
             <Button variant="outline" size="sm" onClick={exportData}>
-              Exportar progresso
+              {m.progress.exportProgress}
             </Button>
           </div>
         ) : (
           <Link className="text-sm hover:underline" to="/conta?cadastro">
-            Visitante ·{" "}
-            <strong className="font-medium text-amber-700 dark:text-amber-400">Criar conta e salvar →</strong>
+            {m.progress.guestCreate}
+            <strong className="font-medium text-amber-700 dark:text-amber-400">
+              {m.progress.guestCreateCta}
+            </strong>
           </Link>
         )}
       </div>
@@ -298,9 +334,11 @@ export function ProgressPage() {
         <div className="grid items-center gap-6 md:grid-cols-[1fr_1.05fr] md:gap-12">
           <div>
             <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
-              <SparklesIcon className="size-4" /> Nível {level}
+              <SparklesIcon className="size-4" /> {t("progress.level", { level })}
             </div>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight">{xp.toLocaleString("pt-BR")} XP</h2>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight">
+              {xp.toLocaleString(locale === "en" ? "en-US" : "pt-BR")} XP
+            </h2>
             <div className="my-3 h-2 overflow-hidden rounded-full bg-white/15">
               <div
                 className="h-full rounded-full bg-amber-400 transition-all"
@@ -308,7 +346,7 @@ export function ProgressPage() {
               />
             </div>
             <p className="text-sm text-slate-200">
-              Faltam {levelSize - levelXp} XP para o nível {level + 1}
+              {t("progress.xpToNext", { xp: levelSize - levelXp, level: level + 1 })}
             </p>
           </div>
           <div className="grid grid-cols-3 divide-x divide-white/15 text-center">
@@ -316,19 +354,19 @@ export function ProgressPage() {
               {
                 Icon: FlameIcon,
                 value: stats.streak,
-                label: stats.streak === 1 ? "Dia seguido" : "Dias seguidos",
+                label: stats.streak === 1 ? m.progress.dayStreak : m.progress.dayStreakPlural,
                 color: "text-orange-400",
               },
               {
                 Icon: TargetIcon,
                 value: percent(total.accuracy, total.assessed),
-                label: "Precisão",
+                label: m.progress.accuracy,
                 color: "text-sky-300",
               },
               {
                 Icon: BookOpenIcon,
                 value: done + " / " + LESSONS.length,
-                label: "Aulas",
+                label: m.progress.lessons,
                 color: "text-violet-300",
               },
             ].map(({ Icon, value, label, color }) => (
@@ -344,25 +382,29 @@ export function ProgressPage() {
           <div className="min-w-[12rem] flex-1">
             <p className="text-sm text-indigo-200">
               {resume
-                ? "Retomar · Passo " +
-                  (resumeStep(resume.id, positions[resume.id]) + 1) +
-                  " de " +
-                  resume.steps.length
+                ? t("progress.resumeStep", {
+                    step: resumeStep(resume.id, positions[resume.id]) + 1,
+                    total: resume.steps.length,
+                  })
                 : next
-                  ? "Próxima aula"
-                  : "Plano concluído"}
+                  ? m.progress.nextLesson
+                  : m.progress.planDone}
             </p>
-            <p className="font-semibold">{next?.title ?? "Hora de explorar novas músicas"}</p>
+            <p className="font-semibold">{next?.title ?? m.progress.exploreSongs}</p>
           </div>
           <Link to="/aprender" className="mr-2 flex items-center gap-2 text-sm font-medium hover:underline">
             <GraduationCapIcon className="size-5" />
-            Meu plano
+            {m.progress.myPlan}
           </Link>
           <Link
             to={next ? "/licao/" + next.id : "/musicas"}
             className="inline-flex h-10 items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
           >
-            {next ? (resume || done ? "Continuar aulas" : "Começar aula") : "Explorar músicas"}
+            {next
+              ? resume || done
+                ? m.progress.continueLessons
+                : m.progress.startLesson
+              : m.progress.browseSongs}
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>
@@ -373,16 +415,17 @@ export function ProgressPage() {
       </div>
       <section className={box}>
         <div className="flex items-center justify-between">
-          <h2 className={heading}>Conquistas</h2>
+          <h2 className={heading}>{m.progress.achievements}</h2>
           <span className={muted}>
-            {badges.filter((b) => b.earned).length} de {badges.length}
+            {badges.filter((b) => b.earned).length} {m.progress.of} {badges.length}
           </span>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-8">
-          {badges.map(({ title, hint, target, value, earned }, i) => {
+          {badges.map(({ id, target: badgeTarget, value, earned }, i) => {
             const Medal = medals[i]
+            const copy = m.progress.badges[id]
             return (
-              <div key={title} className="grid content-start justify-items-center gap-1 text-center">
+              <div key={id} className="grid content-start justify-items-center gap-1 text-center">
                 <div
                   className={cn(
                     "relative mb-2 grid size-14 place-items-center rounded-full border-4 ring-1",
@@ -394,16 +437,16 @@ export function ProgressPage() {
                   <Medal className="size-6" />
                   {earned && (
                     <CheckIcon
-                      aria-label="Conquistada"
+                      aria-label={m.progress.earned}
                       className="absolute -right-1 -bottom-1 size-5 rounded-full bg-emerald-600 p-0.5 text-white"
                     />
                   )}
                 </div>
-                <strong className="text-sm font-semibold">{title}</strong>
-                <span className="text-xs text-muted-foreground">{hint}</span>
+                <strong className="text-sm font-semibold">{copy.title}</strong>
+                <span className="text-xs text-muted-foreground">{copy.hint}</span>
                 {!earned && (
                   <small className="text-xs text-muted-foreground">
-                    {value}/{target}
+                    {value}/{badgeTarget}
                   </small>
                 )}
               </div>
@@ -413,12 +456,8 @@ export function ProgressPage() {
       </section>
       <div className="grid min-w-0 items-start gap-5 md:grid-cols-[1.35fr_1fr]">
         <section className={box}>
-          <h2 className={heading}>Histórico recente</h2>
-          {!recent.length && (
-            <p className={muted + " mt-4"}>
-              Conclua uma aula ou toque com o professor para registrar sua primeira atividade.
-            </p>
-          )}
+          <h2 className={heading}>{m.progress.recent}</h2>
+          {!recent.length && <p className={muted + " mt-4"}>{m.progress.recentEmpty}</p>}
           <ul className="mt-3 divide-y">
             {recent.slice(0, more ? 40 : 5).map(({ kind, title, at, accuracy, assisted }, i) => {
               const Icon = icons[kind]
@@ -429,9 +468,9 @@ export function ProgressPage() {
                     <p className="truncate text-sm font-medium">{title}</p>
                     <p className="text-xs text-muted-foreground">
                       {short(localDate(at))} ·{" "}
-                      {new Date(at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} ·{" "}
-                      {categories[kind]}
-                      {assisted ? " · Com ajuda" : ""}
+                      {new Date(at).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" })} ·{" "}
+                      {m.progress.categories[kind]}
+                      {assisted ? " · " + m.progress.withHelp : ""}
                     </p>
                   </div>
                   {accuracy != null ? (
@@ -445,15 +484,16 @@ export function ProgressPage() {
           </ul>
           {recent.length > 5 && (
             <Button variant="ghost" onClick={() => showMore(!more)}>
-              {more ? "Mostrar menos" : "Ver mais"}
+              {more ? m.progress.showLess : m.progress.showMore}
             </Button>
           )}
         </section>
         <section className={box}>
-          <h2 className={heading}>Sua prática</h2>
+          <h2 className={heading}>{m.progress.yourPractice}</h2>
           <p className={muted + " mt-1"}>
-            {stats.days} {stats.days === 1 ? "dia ativo" : "dias ativos"} · Recorde de {stats.best}{" "}
-            {stats.best === 1 ? "dia" : "dias"}
+            {t(stats.days === 1 ? "progress.activeDays" : "progress.activeDaysPlural", { n: stats.days })}{" "}
+            ·{" "}
+            {t(stats.best === 1 ? "progress.bestStreak" : "progress.bestStreakPlural", { n: stats.best })}
           </p>
           <div className="my-5 grid gap-3">
             {kinds.map((k) => (
@@ -462,28 +502,25 @@ export function ProgressPage() {
                 to={links[k]}
                 className="flex items-center justify-between text-sm hover:underline"
               >
-                {categories[k]} <b>{total[k]}</b>
+                {m.progress.categories[k]} <b>{total[k]}</b>
               </Link>
             ))}
           </div>
-          {stats.streak > 0 && !active && (
-            <p className={muted + " mb-3"}>Pratique hoje para manter a sequência.</p>
-          )}
+          {stats.streak > 0 && !active && <p className={muted + " mb-3"}>{m.progress.keepStreak}</p>}
           {total.seconds > 0 && (
             <p className={muted + " mb-3"}>
-              Tempo com o professor · {Math.floor(total.seconds / 60)} min {total.seconds % 60} s
+              {t("progress.teacherTime", {
+                min: Math.floor(total.seconds / 60),
+                sec: total.seconds % 60,
+              })}
             </p>
           )}
           <details className="border-t pt-4 text-sm">
             <summary className="cursor-pointer font-medium">
               <ZapIcon className="mr-1 inline size-4 text-amber-500" />
-              Como ganhar XP
+              {m.progress.howXp}
             </summary>
-            <p className={muted + " mt-3 leading-relaxed"}>
-              Aulas valem 20 XP na primeira conclusão. Cada prática de música vale 10, cada escala vale 6 e
-              acordes e acertos de quiz sem dica valem 3. Faça 100% sem ajuda em uma execução avaliada para
-              ganhar mais 5 XP. A precisão é a média das execuções avaliadas.
-            </p>
+            <p className={muted + " mt-3 leading-relaxed"}>{m.progress.howXpBody}</p>
           </details>
         </section>
       </div>

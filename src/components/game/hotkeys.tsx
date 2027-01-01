@@ -3,13 +3,20 @@ import { useRef, useState, type ComponentProps, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { useHotkey } from "@/hooks/use-hotkey"
+import { getMessages } from "@/i18n/messages"
+import { runtimeLocale } from "@/i18n/runtime"
 import { reducedMotion } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /** Physical keys of the shortcuts used across the app. */
 export const KEYS = {
   restart: { code: "KeyR", label: "R" },
-  listen: { code: "Space", label: "Espaço" },
+  listen: {
+    code: "Space",
+    get label() {
+      return getMessages(runtimeLocale()).game.space
+    },
+  },
   next: { code: ["Enter", "NumpadEnter"], label: "Enter" },
   hint: { code: "KeyV", label: "V" },
 } as const
@@ -111,16 +118,17 @@ export function HotkeyButton({
   )
 }
 
-/** "Recomeçar", also on R. The arrow spins once on each restart. */
+/** Restart, also on R. The arrow spins once on each restart. */
 export function RestartButton({
   onRestart,
-  label = "Recomeçar",
+  label,
   ...props
 }: Omit<ComponentProps<typeof HotkeyButton>, "hotkey" | "onPress" | "children"> & {
   onRestart: () => void
   label?: ReactNode
 }) {
   const icon = useRef<SVGSVGElement>(null)
+  const text = label ?? getMessages(runtimeLocale()).game.restart
   const restart = () => {
     if (!reducedMotion())
       icon.current?.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], {
@@ -131,7 +139,7 @@ export function RestartButton({
   }
   return (
     <HotkeyButton hotkey="restart" onPress={restart} {...props}>
-      <RotateCcwIcon ref={icon} data-icon="inline-start" /> {label}
+      <RotateCcwIcon ref={icon} data-icon="inline-start" /> {text}
     </HotkeyButton>
   )
 }

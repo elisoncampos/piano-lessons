@@ -1,7 +1,7 @@
 import { ChartNoAxesCombinedIcon, CloudAlertIcon } from "lucide-react"
 import { useEffect } from "react"
 import { Outlet, useLocation } from "react-router"
-import { Link, NavLink, Navigate, useBarePath, useLocale, useMessages, useT } from "@/i18n"
+import { LanguageSwitch, Link, NavLink, Navigate, useBarePath, useLocale, useMessages, useT } from "@/i18n"
 
 import { LoadingBar } from "./loading-bar"
 import { returning, staticSite, useAccount } from "@/store/account"
@@ -175,6 +175,7 @@ export function AppShell() {
           <div className="ml-auto flex h-14 shrink-0 items-center gap-0.5 sm:gap-1 lg:ml-0">
             {!accountPage && <MidiStatus />}
             <SettingsPanel />
+            <LanguageSwitch className="hidden sm:inline-flex" />
             <ThemeToggle />
             <AccountLinks />
           </div>

@@ -55,17 +55,30 @@ async function request<T>(
   method = body ? "POST" : "GET",
   headers: Record<string, string> = {}
 ): Promise<T> {
+  const locale = localeFromPath(location.pathname)
   const response = await fetch("/api/" + path, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : headers,
+    headers: {
+      "Accept-Language": locale === "en" ? "en" : "pt-BR",
+      ...headers,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(path === "session" ? 5000 : 15000),
   }).catch((error) => {
-    if (error?.name === "TimeoutError") throw new ApiError(408, "O servidor demorou para responder.")
-    throw new ApiError(0, "Não foi possível acessar o servidor de contas.")
+    const en = locale === "en"
+    if (error?.name === "TimeoutError")
+      throw new ApiError(408, en ? "The server took too long to respond." : "O servidor demorou para responder.")
+    throw new ApiError(
+      0,
+      en ? "Couldn’t reach the accounts server." : "Não foi possível acessar o servidor de contas."
+    )
   })
   const invalidResponse = () =>
-    new ApiError(response.ok ? 502 : response.status, "O servidor de contas está indisponível.")
+    new ApiError(
+      response.ok ? 502 : response.status,
+      locale === "en" ? "The accounts server is unavailable." : "O servidor de contas está indisponível."
+    )
   if (!response.headers.get("content-type")?.includes("application/json")) throw invalidResponse()
   const data = await response.json().catch(() => {
     throw invalidResponse()

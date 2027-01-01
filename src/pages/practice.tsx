@@ -76,7 +76,11 @@ function StatsLine({ stats, best }: { stats: Stats; best: number }) {
     plural(stats.misses, "erro", "erros"),
     `sequência ${stats.streak}${best ? ` (recorde ${best})` : ""}`,
   ]
-  if (avg != null) parts.push(`${avg.toFixed(1).replace(".", ",")}s em média`)
+  if (avg != null) {
+    const locale = typeof document !== "undefined" && document.documentElement.lang?.startsWith("en") ? "en-US" : "pt-BR"
+    const seconds = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(avg)
+    parts.push(locale === "en-US" ? `${seconds}s average` : `${seconds}s em média`)
+  }
   return <div className="grid gap-3"><p className="text-center text-lg text-muted-foreground tabular-nums">{parts.join(" · ")}</p>
     <Coach tip={stats.streak>=3?"Você acertou três ou mais em sequência. Aumente a variedade em Ajustes.":stats.misses||stats.assisted?"Observe a próxima posição antes de pedir uma dica. Tente de novo devagar.":"Vamos ver o que você lembra. Tente responder antes de revelar as teclas."}/></div>
 }

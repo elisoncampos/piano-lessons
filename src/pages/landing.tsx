@@ -1,6 +1,6 @@
 import { PrivacyButton } from "@/components/analytics"
 import { track } from "@/lib/analytics"
-import { Link, useMessages } from "@/i18n"
+import { LanguageSwitch, Link, useMessages } from "@/i18n"
 import { useEffect, useRef } from "react"
 import Lenis from "lenis"
 import "lenis/dist/lenis.css"
@@ -114,6 +114,7 @@ export function LandingPage() {
           ))}
         </nav>
         <div className="nav-actions">
+          <LanguageSwitch />
           <ThemeToggle />
           <Link to="/conta">{m.nav.signIn}</Link>
           <Link className="nav-register" to={start}>
@@ -213,6 +214,7 @@ export function LandingPage() {
       <footer className="wrap">
         <Brand />
         <PrivacyButton />
+        <LanguageSwitch />
         <Link to="/conta">{m.nav.signIn}</Link>
       </footer>
     </div>

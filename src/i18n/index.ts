@@ -31,3 +31,4 @@ export {
   useMessages,
   useT,
 } from "./react"
+export { LanguageSwitch } from "./language-switch"
