@@ -1,3 +1,5 @@
+import { runtimeLocale } from "@/i18n/runtime"
+
 export const LETTERS = ["C", "D", "E", "F", "G", "A", "B"] as const
 export type Letter = (typeof LETTERS)[number]
 
@@ -54,7 +56,7 @@ export function accidentalSymbol(acc: number) {
   }
 }
 
-const ACC_WORDS: Record<number, string> = {
+const ACC_WORDS_PT: Record<number, string> = {
   [-2]: " dobrado bemol",
   [-1]: " bemol",
   0: "",
@@ -62,14 +64,34 @@ const ACC_WORDS: Record<number, string> = {
   2: " dobrado sustenido",
 }
 
+const ACC_WORDS_EN: Record<number, string> = {
+  [-2]: " double flat",
+  [-1]: " flat",
+  0: "",
+  1: " sharp",
+  2: " double sharp",
+}
+
+const LETTER_WORDS_EN: Record<Letter, string> = {
+  C: "C",
+  D: "D",
+  E: "E",
+  F: "F",
+  G: "G",
+  A: "A",
+  B: "B",
+}
+
 export function formatNote(s: Spelled, notation: Notation = "letter") {
   const base = notation === "solfege" ? SOLFEGE[s.letter] : s.letter
   return base + accidentalSymbol(s.acc)
 }
 
-/** Spoken name, e.g. "Fá sustenido". */
-export function noteWords(s: Spelled) {
-  return SOLFEGE[s.letter] + (ACC_WORDS[s.acc] ?? "")
+/** Spoken name, e.g. "Fá sustenido" or "F sharp". */
+export function noteWords(s: Spelled, locale?: "pt-BR" | "en") {
+  const en = (locale ?? runtimeLocale()) === "en"
+  if (en) return LETTER_WORDS_EN[s.letter] + (ACC_WORDS_EN[s.acc] ?? "")
+  return SOLFEGE[s.letter] + (ACC_WORDS_PT[s.acc] ?? "")
 }
 
 /** Neutral spelling for a pitch class out of context (C♯ E♭ F♯ A♭ B♭). */

@@ -237,7 +237,12 @@ export function TeacherPage() {
           <Button
             variant="outline"
             onClick={() =>
-              start({ ...reviewWindow(course, spot), title: "Trecho de revisão", level: profile.level })
+              start({
+                ...reviewWindow(course, spot),
+                kind: "review",
+                title: "Trecho de revisão",
+                level: profile.level,
+              })
             }
           >
             Treinar trecho <ArrowRightIcon />

@@ -70,12 +70,20 @@ import { useUiPrefs } from "@/store/ui-prefs"
 
 // ------------------------------------------------------------------ the study path
 
-type Chapter = "Conhecer" | "Mão direita" | "Mão esquerda" | "Fluência" | "Acordes"
-const CHAPTERS: Chapter[] = ["Conhecer", "Mão direita", "Mão esquerda", "Fluência", "Acordes"]
+const CHAPTER_IDS = ["know", "right", "left", "fluency", "chords"] as const
+type ChapterId = (typeof CHAPTER_IDS)[number]
+const CHAPTER_LABELS: Record<ChapterId, string> = {
+  know: "Conhecer",
+  right: "Mão direita",
+  left: "Mão esquerda",
+  fluency: "Fluência",
+  chords: "Acordes",
+}
+const CHAPTERS = CHAPTER_IDS
 
 interface StudyStep {
   id: string
-  chapter: Chapter | null
+  chapter: ChapterId | null
   /** short name, for "Próximo: …" */
   label: string
 }
@@ -90,12 +98,12 @@ const READ_ONLY = new Set(["som", "desenho", "dedos-d", "dedos-e", "acordes", "f
  */
 function studySteps(withFingering: boolean, withChords: boolean): StudyStep[] {
   const steps: StudyStep[] = [
-    { id: "som", chapter: "Conhecer", label: "O som" },
-    { id: "desenho", chapter: "Conhecer", label: "O desenho" },
+    { id: "som", chapter: "know", label: "O som" },
+    { id: "desenho", chapter: "know", label: "O desenho" },
   ]
   for (const [h, chapter] of [
-    ["d", "Mão direita"],
-    ["e", "Mão esquerda"],
+    ["d", "right"],
+    ["e", "left"],
   ] as const) {
     steps.push({ id: `dedos-${h}`, chapter, label: "Os dedos" })
     if (withFingering)
@@ -106,14 +114,14 @@ function studySteps(withFingering: boolean, withChords: boolean): StudyStep[] {
     steps.push({ id: `escala-${h}`, chapter, label: "A escala inteira" })
   }
   steps.push(
-    { id: "juntas", chapter: "Fluência", label: "As duas mãos" },
-    { id: "regular", chapter: "Fluência", label: "Regularidade" },
-    { id: "oitavas", chapter: "Fluência", label: "Duas oitavas" }
+    { id: "juntas", chapter: "fluency", label: "As duas mãos" },
+    { id: "regular", chapter: "fluency", label: "Regularidade" },
+    { id: "oitavas", chapter: "fluency", label: "Duas oitavas" }
   )
   if (withChords)
     steps.push(
-      { id: "acordes", chapter: "Acordes", label: "Os acordes" },
-      { id: "acordes-treino", chapter: "Acordes", label: "Acordes em sequência" }
+      { id: "acordes", chapter: "chords", label: "Os acordes" },
+      { id: "acordes-treino", chapter: "chords", label: "Acordes em sequência" }
     )
   steps.push({ id: "fim", chapter: null, label: "Fim" })
   return steps
@@ -678,7 +686,10 @@ function EndSlide({
           {missing.map(({ step, index }) => (
             <li key={step.id}>
               <Button variant="outline" size="lg" onClick={() => onJump(index)} className="text-base">
-                {step.chapter && <span className="text-muted-foreground">{step.chapter} ·</span>} {step.label}
+                {step.chapter && (
+                  <span className="text-muted-foreground">{CHAPTER_LABELS[step.chapter]} ·</span>
+                )}{" "}
+                {step.label}
               </Button>
             </li>
           ))}
@@ -818,14 +829,17 @@ export function ScalesPage() {
                     current ? "font-medium text-foreground" : "text-muted-foreground group-hover:text-foreground"
                   )}
                 >
-                  {c}
+                  {CHAPTER_LABELS[c]}
                   {complete && <CheckIcon className="size-3 shrink-0 text-emerald-500" aria-label="feito" />}
                 </span>
               </button>
             )
           })}
         </nav>
-        <TeacherLink goal={{ kind: "scale", root: scale.rootPc, type: scale.type.id, hands: step.chapter === "Fluência" ? hand : h }} compact />
+        <TeacherLink
+          goal={{ kind: "scale", root: scale.rootPc, type: scale.type.id, hands: step.chapter === "fluency" ? hand : h }}
+          compact
+        />
       </header>
 
       <Deck

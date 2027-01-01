@@ -11,12 +11,16 @@ export const phases = [
   { title: "Reteste", minutes: 2 },
 ]
 
+export type TaskKind = "review" | "fingering-review"
+
 export interface Task extends Window {
   title: string
   level: number
   phase?: number
   offset?: number
   external?: boolean
+  /** Stable marker for review flows — never compare localized titles. */
+  kind?: TaskKind
   /** Part of an introductory lesson, credited only when the whole lesson is complete. */
   lesson?: boolean
   focus?: Skill

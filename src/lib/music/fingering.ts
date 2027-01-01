@@ -1,8 +1,9 @@
+import { runtimeLocale } from "@/i18n/runtime"
 import { mod12 } from "./notes"
 
 export type Hand = "right" | "left"
 
-export const FINGER_NAMES: Record<number, string> = {
+const FINGER_NAMES_PT: Record<number, string> = {
   1: "polegar",
   2: "indicador",
   3: "médio",
@@ -10,7 +11,41 @@ export const FINGER_NAMES: Record<number, string> = {
   5: "mindinho",
 }
 
-export const HAND_NAMES: Record<Hand, string> = { right: "Mão direita", left: "Mão esquerda" }
+const FINGER_NAMES_EN: Record<number, string> = {
+  1: "thumb",
+  2: "index",
+  3: "middle",
+  4: "ring",
+  5: "pinky",
+}
+
+/** Localized finger names. */
+export function fingerName(finger: number, locale?: "pt-BR" | "en") {
+  const table = (locale ?? runtimeLocale()) === "en" ? FINGER_NAMES_EN : FINGER_NAMES_PT
+  return table[finger] ?? String(finger)
+}
+
+/** Prefer fingerName() for new code; Proxy keeps existing indexed reads locale-aware. */
+export const FINGER_NAMES: Record<number, string> = new Proxy(FINGER_NAMES_PT, {
+  get(target, prop) {
+    if (typeof prop === "string" && /^\d+$/.test(prop)) return fingerName(Number(prop))
+    return Reflect.get(target, prop)
+  },
+})
+
+const HAND_NAMES_PT: Record<Hand, string> = { right: "Mão direita", left: "Mão esquerda" }
+const HAND_NAMES_EN: Record<Hand, string> = { right: "Right hand", left: "Left hand" }
+
+export function handName(hand: Hand, locale?: "pt-BR" | "en") {
+  return (locale ?? runtimeLocale()) === "en" ? HAND_NAMES_EN[hand] : HAND_NAMES_PT[hand]
+}
+
+export const HAND_NAMES: Record<Hand, string> = new Proxy(HAND_NAMES_PT, {
+  get(_target, prop) {
+    if (prop === "right" || prop === "left") return handName(prop)
+    return Reflect.get(HAND_NAMES_PT, prop)
+  },
+})
 
 /** Where a scale starting on rootPc sits for each hand: right around middle C, left an octave below. */
 export function handStart(rootPc: number, hand: Hand) {

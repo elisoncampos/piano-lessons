@@ -88,7 +88,7 @@ function Attempt({ camera, ...props }: Props & { camera: Camera }) {
   const { notation, keyboardSize, handTutor } = useSettings()
   const [level, setLevel] = useState(task.level)
   const [speed, setSpeed] = useState(
-    task.phase === 2 || task.title === "Trecho de revisão" || task.title === "Revisão de dedilhado"
+    task.phase === 2 || task.kind === "review" || task.kind === "fingering-review"
       ? 0.5
       : 0.75
   )
@@ -569,7 +569,12 @@ function Result({
             <Button
               variant="outline"
               onClick={() =>
-                start({ ...reviewWindow(course, trouble), level: profile.level, title: "Trecho de revisão" })
+                start({
+                  ...reviewWindow(course, trouble),
+                  level: profile.level,
+                  kind: "review",
+                  title: "Trecho de revisão",
+                })
               }
             >
               <Repeat2Icon /> Isolar trecho

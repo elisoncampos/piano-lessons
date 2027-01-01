@@ -42,11 +42,11 @@ export function LearnPage() {
   const [selected, select] = useState<number>()
   const current = Math.max(
     0,
-    PARTS.findIndex((part) => part.title === next?.part)
+    PARTS.findIndex((part) => part.id === next?.part)
   )
   const part = selected ?? current
   const chapters = PARTS.map((p) => {
-    const lessons = LESSONS.filter((l) => l.part === p.title)
+    const lessons = LESSONS.filter((l) => l.part === p.id)
     return { ...p, lessons, count: lessons.filter((l) => done[l.id]).length }
   })
   const chapter = chapters[part]
@@ -70,7 +70,7 @@ export function LearnPage() {
               : resume
                 ? "Retomar · Etapa " + (step! + 1) + " de " + resume.steps.length
                 : next
-                  ? "Minha sugestão · " + next.part
+                  ? "Minha sugestão · " + (PARTS.find((p) => p.id === next.part)?.title ?? next.part)
                   : "Plano concluído"}
           </p>
           <h2 className="max-w-[22ch] text-3xl leading-[1.09] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.6rem]">

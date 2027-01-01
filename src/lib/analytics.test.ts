@@ -14,6 +14,9 @@ describe("Analytics da Diatônica", () => {
     expect(screenPath("/conta", "?recuperar&code=teste", false)).toBe("/recuperar")
     expect(screenPath("/conta", "?cadastro", false)).toBe("/cadastro")
     expect(screenPath("/conta", "", true)).toBe("/conta")
+    expect(screenPath("/en", "", false)).toBe("/")
+    expect(screenPath("/en/conta", "?cadastro", false)).toBe("/cadastro")
+    expect(screenPath("/en/aprender", "", true)).toBe("/aprender")
     expect(screenPath("/desconhecido", "", true)).toBeNull()
   })
 

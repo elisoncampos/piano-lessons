@@ -1,9 +1,10 @@
 import { PrivacyButton } from "@/components/analytics"
 import { track } from "@/lib/analytics"
+import { Link, useMessages } from "@/i18n"
 import { useEffect, useRef } from "react"
 import Lenis from "lenis"
 import "lenis/dist/lenis.css"
-import { Link, Navigate } from "react-router"
+import { Navigate } from "@/i18n"
 import { ArrowRight, ChevronRight, Menu, X } from "lucide-react"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Performance } from "@/components/landing/performance"
@@ -12,41 +13,24 @@ import { Brand } from "@/components/layout/brand"
 import { useAccount } from "@/store/account"
 import "./landing.css"
 
-const questions = [
-  [
-    "Preciso de um piano para começar?",
-    "Você pode usar o teclado do computador ou as teclas na tela depois de entrar. Se tiver um piano digital com MIDI, conecte-o ao computador e autorize o acesso ao abrir a aula.",
-  ],
-  [
-    "Preciso saber ler partitura?",
-    "Pode começar do zero. A primeira aula mostra onde colocar os dedos. Você pode seguir as notas em cascata e aprender a ler a partitura aos poucos.",
-  ],
-  [
-    "Posso escolher entre C D E e Dó Ré Mi?",
-    "Sim. Abra Configurações no cabeçalho e escolha Nomes das notas. A Diatônica começa com C D E e guarda sua escolha neste navegador.",
-  ],
-  [
-    "Como continuo de onde parei?",
-    "Entre com a mesma conta para recuperar suas aulas, metas e resultados. Os arquivos MIDI que você importar ficam no dispositivo em que foram abertos.",
-  ],
-]
 const start = "/conta?cadastro"
-function Signup({ children = "Criar conta grátis" }: { children?: string }) {
+function Signup({ children }: { children?: string }) {
+  const m = useMessages()
   return (
     <Link className="cta" to={start}>
-      {children}
+      {children ?? m.landing.createAccountFree}
       <ArrowRight />
     </Link>
   )
 }
 
-const sections = [
-  ["#aulas", "Meu Professor"],
-  ["#musicas", "Músicas"],
-  ["#duvidas", "Dúvidas"],
-] as const
-
 function MobileMenu() {
+  const m = useMessages()
+  const sections = [
+    ["#aulas", m.landing.sectionTeacher],
+    ["#musicas", m.landing.sectionSongs],
+    ["#duvidas", m.landing.sectionFaq],
+  ] as const
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1001px)")
@@ -57,12 +41,12 @@ function MobileMenu() {
 
   return (
     <>
-      <button className="menu-trigger" type="button" popoverTarget="landing-menu" aria-label="Menu de navegação">
+      <button className="menu-trigger" type="button" popoverTarget="landing-menu" aria-label={m.landing.menu}>
         <Menu aria-hidden="true" />
         <X aria-hidden="true" />
       </button>
       <div id="landing-menu" ref={panel} popover="auto" data-lenis-prevent="">
-        <nav aria-label="Conheça a Diatônica">
+        <nav aria-label={m.landing.explore}>
           {sections.map(([href, label]) => (
             <a key={href} href={href} onClick={() => panel.current?.hidePopover()}>
               {label}
@@ -71,7 +55,9 @@ function MobileMenu() {
           ))}
         </nav>
         <div className="menu-account">
-          <Link to="/conta">Entrar <ArrowRight aria-hidden="true" /></Link>
+          <Link to="/conta">
+            {m.nav.signIn} <ArrowRight aria-hidden="true" />
+          </Link>
           <ThemeToggle />
         </div>
       </div>
@@ -81,6 +67,12 @@ function MobileMenu() {
 
 export function LandingPage() {
   const signedIn = useAccount((s) => !!s.user && s.status !== "expired")
+  const m = useMessages()
+  const sections = [
+    ["#aulas", m.landing.sectionTeacher],
+    ["#musicas", m.landing.sectionSongs],
+    ["#duvidas", m.landing.sectionFaq],
+  ] as const
   useEffect(() => {
     if (signedIn) return
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -103,21 +95,29 @@ export function LandingPage() {
       id="inicio"
       onClickCapture={(e) => {
         const href = e.target instanceof Element ? e.target.closest("a")?.getAttribute("href") : null
-        if (href === start || href === "/conta") track({ name: "cta_click", action: href === start ? "register" : "login" })
+        if (href === start || href === "/conta" || href === "/en/conta" || href?.endsWith("/conta?cadastro"))
+          track({
+            name: "cta_click",
+            action: href?.includes("cadastro") || href === start ? "register" : "login",
+          })
       }}
     >
       <header>
-        <a href="#inicio" aria-label="Diatônica — voltar ao início">
+        <a href="#inicio" aria-label={m.brand.home}>
           <Brand className="w-[155px]" />
         </a>
-        <nav aria-label="Conheça a Diatônica">
-          {sections.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+        <nav aria-label={m.landing.explore}>
+          {sections.map(([href, label]) => (
+            <a key={href} href={href}>
+              {label}
+            </a>
+          ))}
         </nav>
         <div className="nav-actions">
           <ThemeToggle />
-          <Link to="/conta">Entrar</Link>
+          <Link to="/conta">{m.nav.signIn}</Link>
           <Link className="nav-register" to={start}>
-            Criar conta
+            {m.landing.createAccount}
           </Link>
           <MobileMenu />
         </div>
@@ -126,79 +126,69 @@ export function LandingPage() {
         <section className="lead wrap">
           <div className="pitch">
             <h1>
-              <span>Aprenda piano </span>
+              <span>{m.landing.heroTitleBefore}</span>
               <span>
-                <em>no seu ritmo.</em>
+                <em>{m.landing.heroTitleEm}</em>
               </span>
             </h1>
-            <p>
-              Siga as notas na tela e veja qual dedo usar. O Meu Professor acompanha cada tecla e espera você
-              acertar.
-            </p>
+            <p>{m.landing.heroBody}</p>
             <Signup />
           </div>
           <div className="song-preview" id="musicas">
             <Performance />
-            <p>Use o teclado do computador, toque na tela ou conecte um piano MIDI.</p>
+            <p>{m.landing.previewHint}</p>
           </div>
         </section>
         <section className="hand-chapter" id="aulas">
           <div className="wrap spread">
             <div className="story">
-              <div className="chapter">01 / Meu Professor</div>
+              <div className="chapter">{m.landing.chapterTeacher}</div>
               <h2>
-                Qual dedo <br />
-                <em>vai aqui?</em>
+                {m.landing.teacherTitleBefore}
+                <br />
+                <em>{m.landing.teacherTitleEm}</em>
               </h2>
-              <p>
-                Na primeira aula, siga o polegar, o indicador e o médio em três teclas vizinhas. A mão em 3D
-                mostra o movimento e o exercício avança quando você acerta.
-              </p>
-              <p>Quer conferir seu dedilhado? Ative a câmera durante a prática guiada.</p>
-              <Signup>Começar minha primeira aula</Signup>
+              <p>{m.landing.teacherBody1}</p>
+              <p>{m.landing.teacherBody2}</p>
+              <Signup>{m.landing.startFirstLesson}</Signup>
             </div>
             <HandScene />
           </div>
         </section>
         <section className="score-chapter">
           <div className="wrap">
-            <div className="chapter">02 / Leitura de partitura</div>
+            <div className="chapter">{m.landing.chapterReading}</div>
             <div className="story">
               <h2>
-                O que está escrito
+                {m.landing.readingTitleBefore}
                 <br />
-                <em>vira música.</em>
+                <em>{m.landing.readingTitleEm}</em>
               </h2>
-              <p>
-                Acompanhe a linha de leitura. Cada nota na pauta tem uma barra logo abaixo que mostra por
-                quanto tempo segurar a tecla.
-              </p>
+              <p>{m.landing.readingBody}</p>
             </div>
             <ReadingScene />
           </div>
         </section>
         <section className="chord-chapter wrap spread">
           <div className="story">
-            <div className="chapter">03 / Acordes e escalas</div>
+            <div className="chapter">{m.landing.chapterChords}</div>
             <h2>
-              Três notas,
+              {m.landing.chordsTitleBefore}
               <br />
-              <em>um acorde.</em>
+              <em>{m.landing.chordsTitleEm}</em>
             </h2>
-            <p>
-              Veja quais teclas tocar juntas. Treine a troca entre acordes e aprenda a passar o polegar por
-              baixo dos outros dedos para subir e descer escalas.
-            </p>
+            <p>{m.landing.chordsBody}</p>
           </div>
           <HandScene harmony />
         </section>
         <section id="duvidas" className="wrap faq">
           <h2>
-            Antes de <br />
-            <em>começar.</em>
+            {m.landing.faqTitleBefore}
+            <br />
+            <em>{m.landing.faqTitleEm}</em>
           </h2>
           <div>
-            {questions.map(([title, text]) => (
+            {m.landing.faq.map(([title, text]) => (
               <div key={title}>
                 <h3>{title}</h3>
                 <p>{text}</p>
@@ -209,11 +199,12 @@ export function LandingPage() {
         <section className="closing">
           <div className="wrap">
             <h2>
-              Sua primeira <br />
-              <em>música.</em>
+              {m.landing.closingTitleBefore}
+              <br />
+              <em>{m.landing.closingTitleEm}</em>
             </h2>
             <div>
-              <p>Crie sua conta, escolha uma meta diária e continue sempre de onde parou.</p>
+              <p>{m.landing.closingBody}</p>
               <Signup />
             </div>
           </div>
@@ -222,7 +213,7 @@ export function LandingPage() {
       <footer className="wrap">
         <Brand />
         <PrivacyButton />
-        <Link to="/conta">Entrar</Link>
+        <Link to="/conta">{m.nav.signIn}</Link>
       </footer>
     </div>
   )

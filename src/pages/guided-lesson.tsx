@@ -236,7 +236,7 @@ export default function GuidedLesson({
                   <Button
                     variant="outline"
                     size="lg"
-                    onClick={() => start({ ...section, level: 1, title: "Trecho de revisão" })}
+                    onClick={() => start({ ...section, level: 1, kind: "review", title: "Trecho de revisão" })}
                   >
                     Isolar trecho
                   </Button>

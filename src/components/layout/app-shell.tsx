@@ -1,6 +1,7 @@
 import { ChartNoAxesCombinedIcon, CloudAlertIcon } from "lucide-react"
 import { useEffect } from "react"
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router"
+import { Outlet, useLocation } from "react-router"
+import { Link, NavLink, Navigate, useBarePath, useLocale, useMessages, useT } from "@/i18n"
 
 import { LoadingBar } from "./loading-bar"
 import { returning, staticSite, useAccount } from "@/store/account"
@@ -18,33 +19,23 @@ import { Brand } from "./brand"
 import { MidiStatus } from "./midi-status"
 import { SettingsPanel } from "./settings-panel"
 
-const NAV = [
-  { to: "/aprender", label: "Aprender", end: true },
-  { to: "/partitura", label: "Partitura" },
-  { to: "/musicas", label: "Músicas" },
-  { to: "/acordes", label: "Técnica" },
-  { to: "/livre", label: "Tocar livre" },
-]
-const technique = [
-  ["/acordes", "Acordes"],
-  ["/escalas", "Escalas"],
-  ["/treino", "Desafios"],
-]
 function navIndex(path: string) {
   if (path.startsWith("/licao/ler-")) return 1
-  if (technique.some(([to]) => path === to)) return 3
-  return NAV.findIndex((n) => path.startsWith(n.to))
+  if (["/acordes", "/escalas", "/treino"].some((to) => path === to)) return 3
+  const order = ["/aprender", "/partitura", "/musicas", "/acordes", "/livre"]
+  return order.findIndex((to) => path.startsWith(to))
 }
 
 function AccountLinks() {
   const { user, status } = useAccount()
   const journal = useJournal((s) => s.journal)
+  const t = useT()
   const xp = Object.values(journal.days).reduce((sum, day) => sum + points(day), 0)
   const warning = ["offline", "expired", "conflict"].includes(status)
   return (
     <>
       <NavLink
-        aria-label="Progresso"
+        aria-label={t("nav.progress")}
         to="/progresso"
         className={({ isActive }) =>
           cn(
@@ -54,7 +45,7 @@ function AccountLinks() {
         }
       >
         <ChartNoAxesCombinedIcon className="size-4 text-amber-500" />
-        <span className="hidden sm:inline">Progresso</span>
+        <span className="hidden sm:inline">{t("nav.progress")}</span>
         {xp > 0 && (
           <span className="hidden text-xs text-amber-700 tabular-nums min-[430px]:inline dark:text-amber-400">
             {xp} XP
@@ -64,8 +55,8 @@ function AccountLinks() {
       {!staticSite && (
         <NavLink
           to="/conta"
-          aria-label={user ? "Minha conta" : "Entrar"}
-          title={user?.name ?? "Entrar"}
+          aria-label={user ? t("nav.account") : t("nav.signIn")}
+          title={user?.name ?? t("nav.signIn")}
           className={cn(
             "relative grid h-8 place-items-center text-sm font-semibold",
             user
@@ -73,7 +64,7 @@ function AccountLinks() {
               : "rounded-lg bg-foreground px-3 text-background"
           )}
         >
-          {user ? user.name[0].toUpperCase() : "Entrar"}
+          {user ? user.name[0].toUpperCase() : t("nav.signIn")}
           {warning && (
             <CloudAlertIcon className="absolute -right-1 -bottom-1 size-4 rounded-full bg-background text-orange-500" />
           )}
@@ -103,14 +94,18 @@ function Instruments() {
 
 export function AppShell() {
   const location = useLocation()
-  const pathname = location.pathname.replace(/\/+$/, "") || "/"
+  const pathname = useBarePath()
+  const locale = useLocale()
+  const m = useMessages()
+  const t = useT()
   const here = navIndex(pathname)
   const active = pathname.startsWith("/licao/") || pathname === "/nivel" ? Math.max(0, here) : here
   const accountPage = pathname === "/conta" || pathname === "/progresso"
   const { status, message, user, code, checkingSession } = useAccount()
+  const publicPage = pathname === "/" || pathname === "/conta"
   if (checkingSession && (pathname !== "/" || returning)) return <LoadingBar />
   const signedIn = !!user && status !== "expired"
-  if (!signedIn && pathname !== "/" && pathname !== "/conta") {
+  if (!signedIn && !publicPage) {
     return <Navigate to="/conta" replace state={{ from: pathname + location.search + location.hash }} />
   }
   if (pathname === "/" || (pathname === "/conta" && (!signedIn || code))) {
@@ -121,6 +116,18 @@ export function AppShell() {
       </TooltipProvider>
     )
   }
+  const NAV = [
+    { to: "/aprender", label: m.nav.learn, end: true },
+    { to: "/partitura", label: m.nav.reading },
+    { to: "/musicas", label: m.nav.songs },
+    { to: "/acordes", label: m.nav.technique },
+    { to: "/livre", label: m.nav.freePlay },
+  ]
+  const technique = [
+    ["/acordes", m.nav.chords],
+    ["/escalas", m.nav.scales],
+    ["/treino", m.nav.drills],
+  ] as const
   return (
     <TooltipProvider>
       <div className="flex h-svh flex-col">
@@ -175,7 +182,7 @@ export function AppShell() {
         {active === 3 && (
           <nav
             className="flex shrink-0 items-center justify-center gap-1 border-b bg-card py-1.5"
-            aria-label="Técnica"
+            aria-label={t("nav.techniqueNav")}
           >
             {technique.map(([to, label]) => (
               <NavLink
@@ -197,7 +204,7 @@ export function AppShell() {
         )}
         {message && status !== "saving" && pathname !== "/conta" && (
           <NavLink to="/conta" className="bg-amber-500/15 px-3 py-1 text-center text-xs" role="status">
-            {message} Ver conta →
+            {message} {t("nav.seeAccount")}
           </NavLink>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
@@ -206,6 +213,7 @@ export function AppShell() {
         {!accountPage && <Instruments />}
       </div>
       <Toaster position="top-center" />
+      <span className="sr-only" data-locale={locale} />
     </TooltipProvider>
   )
 }

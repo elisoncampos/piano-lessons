@@ -1,8 +1,9 @@
 import { Analytics } from "@/components/analytics"
 import { configured } from "@/lib/analytics"
 import { LoadingBar } from "@/components/layout/loading-bar"
+import { LocaleProvider, Navigate, type Locale } from "@/i18n"
 import { lazy, Suspense, type ReactNode } from "react"
-import { createBrowserRouter, useSearchParams, Navigate, RouterProvider, useParams } from "react-router"
+import { createBrowserRouter, useSearchParams, RouterProvider, useParams } from "react-router"
 
 import { AccountPage } from "@/pages/account"
 import { ProgressPage } from "@/pages/progress"
@@ -40,56 +41,76 @@ function LegacyLesson() {
   return <Navigate to={`/licao/${id}`} replace />
 }
 
+function LocaleRoot({ locale, children }: { locale: Locale; children: ReactNode }) {
+  return <LocaleProvider locale={locale}>{children}</LocaleProvider>
+}
+
+function studyChildren() {
+  return [
+    { index: true, element: <LandingPage /> },
+    { path: "aprender", element: <LearnPage /> },
+    {
+      path: "nivel",
+      hydrateFallbackElement: <LoadingBar />,
+      lazy: async () => ({ Component: (await import("@/pages/guided-lesson")).PlacementPage }),
+    },
+    { path: "licao/:id", element: <LessonPage /> },
+    {
+      path: "musicas",
+      element: (
+        <PracticeArea>
+          <SongsPage />
+        </PracticeArea>
+      ),
+    },
+    { path: "musicas/:id", element: <SongPage /> },
+    { path: "livre", element: <FreePlayPage /> },
+    {
+      path: "acordes",
+      element: (
+        <PracticeArea>
+          <ChordsPage />
+        </PracticeArea>
+      ),
+    },
+    {
+      path: "escalas",
+      element: (
+        <PracticeArea>
+          <ScalesPage />
+        </PracticeArea>
+      ),
+    },
+    { path: "progresso", element: <ProgressPage /> },
+    { path: "conta", element: <AccountPage /> },
+    { path: "treino", element: <PracticePage /> },
+    { path: "professor", element: <LegacyTeacher /> },
+    { path: "partitura", element: <ReadingPage /> },
+    { path: "trilha", element: <Navigate to="/aprender" replace /> },
+    { path: "trilha/:id", element: <LegacyLesson /> },
+  ]
+}
+
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <>
-      {configured && <Analytics />}
-      <AppShell />
-    </>,
-    children: [
-      { index: true, element: <LandingPage /> },
-      { path: "aprender", element: <LearnPage /> },
-      {
-        path: "nivel",
-        hydrateFallbackElement: <LoadingBar />,
-        lazy: async () => ({ Component: (await import("@/pages/guided-lesson")).PlacementPage }),
-      },
-      { path: "licao/:id", element: <LessonPage /> },
-      {
-        path: "musicas",
-        element: (
-          <PracticeArea>
-            <SongsPage />
-          </PracticeArea>
-        ),
-      },
-      { path: "musicas/:id", element: <SongPage /> },
-      { path: "livre", element: <FreePlayPage /> },
-      {
-        path: "acordes",
-        element: (
-          <PracticeArea>
-            <ChordsPage />
-          </PracticeArea>
-        ),
-      },
-      {
-        path: "escalas",
-        element: (
-          <PracticeArea>
-            <ScalesPage />
-          </PracticeArea>
-        ),
-      },
-      { path: "progresso", element: <ProgressPage /> },
-      { path: "conta", element: <AccountPage /> },
-      { path: "treino", element: <PracticePage /> },
-      { path: "professor", element: <LegacyTeacher /> },
-      { path: "partitura", element: <ReadingPage /> },
-      { path: "trilha", element: <Navigate to="/aprender" replace /> },
-      { path: "trilha/:id", element: <LegacyLesson /> },
-    ],
+    element: (
+      <LocaleRoot locale="pt-BR">
+        {configured && <Analytics />}
+        <AppShell />
+      </LocaleRoot>
+    ),
+    children: studyChildren(),
+  },
+  {
+    path: "/en",
+    element: (
+      <LocaleRoot locale="en">
+        {configured && <Analytics />}
+        <AppShell />
+      </LocaleRoot>
+    ),
+    children: studyChildren(),
   },
 ])
 

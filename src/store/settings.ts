@@ -8,6 +8,18 @@ export type KeyboardSize = 25 | 37 | 49 | 61 | 76 | 88
 export type KeyLabels = "none" | "c" | "all"
 export type DockHeight = "sm" | "md" | "lg"
 
+function englishVisitor() {
+  try {
+    if (typeof location !== "undefined") {
+      const path = location.pathname.replace(/\/+$/, "") || "/"
+      if (path === "/en" || path.startsWith("/en/")) return true
+    }
+    return localStorage.getItem("diatonica-locale") === "en"
+  } catch {
+    return false
+  }
+}
+
 export const KEYBOARD_RANGES: Record<KeyboardSize, [number, number]> = {
   25: [48, 72],
   37: [48, 84],
@@ -39,7 +51,7 @@ export const useSettings = create<Settings>()(
   persist(
     (set) => ({
       notation: "letter",
-      chordStyle: "br",
+      chordStyle: englishVisitor() ? "intl" : "br",
       keyboardSize: 61,
       keyLabels: "c",
       dockHeight: "md",
