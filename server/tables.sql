@@ -2,6 +2,8 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, target INTEGER NOT NULL,
   password TEXT NOT NULL, recovery TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, data TEXT, mutation TEXT
 ) STRICT;
+-- Legacy sessions table kept for non-destructive applies on existing DBs.
+-- Auth is now a stateless HS256 JWT; the application no longer reads or writes sessions.
 CREATE TABLE IF NOT EXISTS sessions (
   hash TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
 ) STRICT;

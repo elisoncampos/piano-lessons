@@ -48,9 +48,10 @@ A produção usa `api/[action].ts` na mesma origem do site. A função acessa o 
 
 Configure apenas no ambiente Production da Vercel e publique uma nova versão.
 
-- `TONICA_ORIGIN` é a origem HTTPS pública, sem barra final.
+- `TONICA_ORIGIN` é a origem HTTPS pública, sem barra final. A API também aceita o gêmeo www/apex (por exemplo `https://diatonica.com.br` e `https://www.diatonica.com.br`).
 - `TURSO_DATABASE_URL` é a URL libSQL do banco.
-- `TURSO_AUTH_TOKEN` é um segredo do servidor. Restrinja a credencial ao banco da aplicação. A API lê, insere, atualiza e exclui registros em `users` e `attempts`, e lê, insere e exclui registros em `sessions`. Para criar tabelas, use a CLI administrativa do Turso.
+- `TURSO_AUTH_TOKEN` é um segredo do servidor. Restrinja a credencial ao banco da aplicação. A API lê, insere, atualiza e exclui registros em `users` e `attempts`. A autenticação é um JWT HS256 stateless (cookie HttpOnly e/ou `Authorization: Bearer`); a tabela legada `sessions` pode existir no banco, mas a aplicação não a usa.
+- `JWT_SECRET` (ou `AUTH_SECRET`) assina os JWTs. Recomendado na Vercel. Se estiver ausente em produção, a API deriva um fallback determinístico de `TURSO_AUTH_TOKEN` para não derrubar o deploy.
 
 Mantenha as três variáveis sem prefixo `VITE_`. As prévias da Vercel e os builds estáticos (`VITE_TONICA_STATIC=1`) mostram a página inicial e encaminham o acesso à versão publicada. As aulas requerem uma sessão ativa.
 
@@ -63,7 +64,7 @@ TONICA_ORIGIN=https://piano.example.com TONICA_DB=/srv/tonica/data/study.sqlite 
 ```
 
 - Use a origem HTTPS real, sem barra no fim. Sem `TONICA_ORIGIN`, a API aceita apenas endereços locais. Preserve `Origin` no proxy. A API limita requisições a 4 MiB. O limite de autenticação usa o endereço da conexão e pode ser compartilhado pelos usuários do mesmo proxy.
-- As senhas usam [scrypt com sal individual](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). O banco guarda hashes dos códigos e dos identificadores de sessão. O [cookie de sessão](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#cookies) dura 30 dias e usa HttpOnly e SameSite=Lax. Em HTTPS também usa Secure.
+- As senhas usam [scrypt com sal individual](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). O banco guarda hashes dos códigos de recuperação. A autenticação emite um JWT HS256 (30 dias) no [cookie](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#cookies) HttpOnly SameSite=Lax (Secure em HTTPS) e também no JSON (`token`) para clientes `Authorization: Bearer`. Troca de senha ou recuperação invalida JWTs anteriores sem tabela de sessão.
 - Restrinja o acesso ao volume e configure backups consistentes do SQLite, incluindo um teste de restauração. Antes de abrir ao público, revise o uso do repertório de terceiros, a política de dados e os limites do proxy. A aplicação não processa pagamentos.
 
 ## O que tem

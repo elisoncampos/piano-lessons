@@ -153,4 +153,6 @@ export type Session = {
   data: Snapshot | null
   mutation: string | null
   code?: string
+  /** Stateless JWT also delivered via HttpOnly cookie; useful for Bearer API clients. */
+  token?: string
 }
