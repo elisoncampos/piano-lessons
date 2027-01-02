@@ -131,8 +131,11 @@ export function handPose(
     const curl = !prev ? (next!.i - i) * squeeze * Math.min(keyW, 48) * 0.52 : 0
     const flex = down ? 3 : 0
     const depth = black ? y : Math.max(height * BLACK_HEIGHT + keyW * 0.16, y - follow)
-    // A scale's resting thumb is a guide for the next position, not a held note.
-    const free = !n || (i === 0 && resting && !down)
+    // Keep unassigned fingers poised over their interpolated keys. Only an
+    // explicit resting thumb (scaleTutor guide) may tuck beside the index —
+    // treating missing melody fingers as free curled 2–5 into a fist while one
+    // tip stretched to C/D/E (frozen hand on E–B + detached finger).
+    const free = i === 0 && n?.state === "rest" && !down
     return { x: x * keyW, y: depth + flex + curl, lift, keyHeight: black ? 10 : 0, free: free ? 1 : 0 }
   })
   const center = tips[0].x * 0.3 + tips[2].x * 0.375 + tips[4].x * 0.325

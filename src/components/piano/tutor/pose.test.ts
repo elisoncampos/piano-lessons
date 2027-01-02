@@ -207,6 +207,9 @@ describe("3D hand placement", () => {
       const sign = hand === "right" ? 1 : -1
       const guide = (index: number) => scaleTutor(hand, 60, steps, fingers, index)
       const rest = handPose(hand, guide(0), [], layout)!
+      // Explicit scale rests keep the thumb free to tuck; other rests stay planted.
+      expect(rest.tips[0].free).toBe(0)
+      expect(handPose(hand, guide(2), [], layout)!.tips[0].free).toBe(1)
       model.update(rest, layout.keyW, layout.height)
       const size = model.mesh.scale.clone()
       const wrist = world(0)
@@ -283,6 +286,48 @@ describe("3D hand placement", () => {
     expect(pose.tips[0].lift).toBeGreaterThan(0)
     expect(handPose("right", notes, [], layout)).toBeNull()
     expect(handPose("left", notes, [], { ...layout, centers: new Map() })).toBeNull()
+  })
+
+  it("keeps the whole right hand over C–G for postura melody cues instead of curling into a fist on E–B", async () => {
+    const { model, bones } = await loadRig()
+    const centers = new Map(
+      Array.from({ length: 29 }, (_, i) => i + 48)
+        .filter((m) => [0, 2, 4, 5, 7, 9, 11].includes(m % 12))
+        .map((m, i) => [m, i + 0.5])
+    )
+    const keyboard = { ...layout, centers, keyW: 40, height: 144 }
+    const c4 = centers.get(60)!
+    const g4 = centers.get(67)!
+    const motion = new FingerMotion()
+    for (const [midi, finger] of [
+      [60, 1],
+      [62, 2],
+      [64, 3],
+    ] as const) {
+      const notes = melodyTutor([{ hand: "right", midi, finger, at: 0, dur: 1 }], 0, true)
+      const frame = { ...keyboard, notes, held: [] }
+      motion.update(frame, finger * 500)
+      const sample = motion.sample(finger * 500 + 180)
+      const pose = handPose("right", sample.notes, [], frame, frame)!
+      // Melody cues must not mark missing fingers free (that fist-curled the hand).
+      expect(pose.tips.every((t) => t.free === 0)).toBe(true)
+      expect(pose.tips[0].x / keyboard.keyW).toBeGreaterThanOrEqual(c4 - 0.35)
+      expect(pose.tips[4].x / keyboard.keyW).toBeLessThanOrEqual(g4 + 0.35)
+      model.update(applyTouches(pose, pose, sample.touches, keyboard.keyW), keyboard.keyW, keyboard.height)
+      model.mesh.updateMatrixWorld(true)
+      const tip = (id: number) => bones[id].getWorldPosition(new Vector3())
+      expect(tip(finger * 5 - 1).x).toBeCloseTo(centers.get(midi)! * keyboard.keyW, 1)
+      // No detached tentacle: every fingertip stays inside the C–G playing span.
+      for (const id of [4, 9, 14, 19, 24]) {
+        const x = tip(id).x / keyboard.keyW
+        expect(x).toBeGreaterThanOrEqual(c4 - 0.5)
+        expect(x).toBeLessThanOrEqual(g4 + 0.5)
+      }
+      // Palm follows the tips (not parked a fourth to the right on E–B).
+      expect(model.mesh.position.x / keyboard.keyW).toBeGreaterThanOrEqual(c4)
+      expect(model.mesh.position.x / keyboard.keyW).toBeLessThanOrEqual(g4)
+    }
+    model.dispose()
   })
 
   it("places both versions of D-flat major over the same three keys, including both black keys", async () => {
