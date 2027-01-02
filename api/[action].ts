@@ -18,11 +18,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify({ error: "Contas indisponíveis neste ambiente." }))
     return
   }
-  if (req.headers.host !== new URL(origin).host) {
-    res.statusCode = 403
-    res.end(JSON.stringify({ error: "Abra o endereço oficial da Diatônica." }))
-    return
-  }
+  // Do not pin Host to a single apex/www spelling — TONICA_ORIGIN twins are accepted in accountApi.
   accounts ??= accountApi(createClient({ url, authToken }), { origin, vercel: true })
   await accounts.handle(req, res, () => {
     res.statusCode = 404

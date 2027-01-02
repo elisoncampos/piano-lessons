@@ -6,9 +6,13 @@ import { Readable } from "node:stream"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { describe, expect, it, vi } from "vitest"
 import { createApi } from "./local.ts"
+import { allowedOrigins } from "./api.ts"
+import { signJwt, verifyJwt } from "./jwt.ts"
 import { newJournal } from "../shared/journey.ts"
 
 const origin = "https://piano.example.com"
+const apex = "https://diatonica.com.br"
+const www = "https://www.diatonica.com.br"
 const credentials = { email: "aluno@example.com", password: "pauta-longa-123" }
 const registration = { ...credentials, name: "Ana", target: 30 }
 const data = {
@@ -23,13 +27,31 @@ const data = {
   journal: newJournal(),
 }
 
-function client(api: ReturnType<typeof createApi>) {
-  return function call(route: string, body?: unknown, cookie = "", source = origin) {
+type CallOptions = {
+  cookie?: string
+  origin?: string
+  host?: string
+  authorization?: string
+  headers?: Record<string, string>
+}
+
+function client(api: ReturnType<typeof createApi>, defaultOrigin = origin) {
+  return function call(route: string, body?: unknown, options: CallOptions | string = "") {
+    const opts: CallOptions = typeof options === "string" ? { cookie: options } : options
+    const source = opts.origin ?? defaultOrigin
     const [method, path] = route.split(" ")
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+      origin: source,
+      cookie: opts.cookie ?? "",
+      ...(opts.host ? { host: opts.host } : {}),
+      ...(opts.authorization ? { authorization: opts.authorization } : {}),
+      ...opts.headers,
+    }
     const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(body ?? {}))]), {
       method,
       url: "/api/" + path,
-      headers: { "content-type": "application/json", origin: source, cookie },
+      headers,
       socket: { remoteAddress: "127.0.0.1" },
     })
     return new Promise<{
@@ -38,6 +60,7 @@ function client(api: ReturnType<typeof createApi>) {
       header: string
       body: Record<string, unknown>
       id: string
+      token?: string
     }>((resolve, reject) => {
       let header = ""
       const res = {
@@ -47,7 +70,14 @@ function client(api: ReturnType<typeof createApi>) {
         },
         end(str: string) {
           const body = JSON.parse(str)
-          resolve({ status: res.statusCode, header, cookie: header.split(";")[0], body, id: body.user?.id })
+          resolve({
+            status: res.statusCode,
+            header,
+            cookie: header.split(";")[0],
+            body,
+            id: body.user?.id,
+            token: body.token,
+          })
         },
       }
       api.handle(req as unknown as IncomingMessage, res as unknown as ServerResponse, () =>
@@ -56,6 +86,15 @@ function client(api: ReturnType<typeof createApi>) {
     })
   }
 }
+
+describe("allowedOrigins", () => {
+  it("aceita o apex e o www gêmeo", () => {
+    expect(allowedOrigins(apex).has(apex)).toBe(true)
+    expect(allowedOrigins(apex).has(www)).toBe(true)
+    expect(allowedOrigins(www).has(apex)).toBe(true)
+    expect(allowedOrigins(www).has(www)).toBe(true)
+  })
+})
 
 describe("contas da Diatônica", () => {
   it("restringe o repertório oculto ao ID autorizado no servidor", async () => {
@@ -81,15 +120,44 @@ describe("contas da Diatônica", () => {
     }
   })
 
+  it("nunca bloqueia www/apex oficiais com 403 em session/register", async () => {
+    for (const configured of [apex, www]) {
+      const api = createApi(":memory:", configured)
+      const call = client(api, configured)
+      try {
+        for (const source of [apex, www]) {
+          const host = new URL(source).host
+          const session = await call("GET session", {}, { origin: source, host })
+          expect(session.status).toBe(200)
+          expect(session.body.user).toBeNull()
+
+          const registered = await call(
+            "POST register",
+            { ...registration, email: `${host.replace(/\./g, "-")}@example.com` },
+            { origin: source, host }
+          )
+          expect(registered.status).toBe(200)
+          expect(registered.token).toMatch(/^eyJ/)
+          expect(registered.header).toMatch(/HttpOnly; SameSite=Lax; Path=.*Secure/)
+        }
+      } finally {
+        api.close()
+      }
+    }
+  })
+
   it("isola contas, valida a origem, recusa escritas desatualizadas e aceita reenvio idempotente", async () => {
     const api = createApi(":memory:", origin)
     const call = client(api)
     try {
-      expect((await call("POST register", registration, "", "https://other.example.com")).status).toBe(403)
+      expect((await call("POST register", registration, { origin: "https://other.example.com" })).status).toBe(
+        403
+      )
       expect((await call("POST register", { ...registration, password: "curta" })).status).toBe(400)
       const a = await call("POST register", registration)
       expect(a.header).toMatch(/HttpOnly; SameSite=Lax; Path=.*Secure/)
       expect(a.body).not.toHaveProperty("password")
+      expect(a.token).toMatch(/^eyJ/)
       expect((await call("POST register", { ...registration, email: "ALUNO@example.com" })).status).toBe(409)
       const b = await call("POST register", { ...registration, email: "outra@example.com" })
       const save = { id: a.id, revision: 0, mutation: randomUUID(), data }
@@ -102,8 +170,70 @@ describe("contas da Diatônica", () => {
       expect((await call("GET session", {}, b.cookie)).body.data).toBeNull()
       expect((await call("GET session", {}, a.cookie)).body.data).toEqual(data)
       expect((await call("PUT profile", { id: a.id, name: "Outra", target: 60 }, b.cookie)).status).toBe(401)
-      expect((await call("POST logout", { id: a.id }, a.cookie)).status).toBe(200)
-      expect((await call("GET session", {}, a.cookie)).body.user).toBeNull()
+      const loggedOut = await call("POST logout", { id: a.id }, a.cookie)
+      expect(loggedOut.status).toBe(200)
+      expect(loggedOut.header).toMatch(/Max-Age=0/)
+      expect((await call("GET session", {})).body.user).toBeNull()
+    } finally {
+      api.close()
+    }
+  })
+
+  it("percorre o ciclo JWT stateless com cookie e Bearer", async () => {
+    const api = createApi(":memory:", www)
+    const call = client(api, www)
+    try {
+      const registered = await call("POST register", registration, {
+        origin: www,
+        host: "www.diatonica.com.br",
+      })
+      expect(registered.status).toBe(200)
+      const token = registered.token!
+      expect(verifyJwt(token)?.sub).toBe(registered.id)
+
+      const session = await call("GET session", {}, { cookie: registered.cookie, origin: apex, host: "diatonica.com.br" })
+      expect(session.status).toBe(200)
+      expect(session.body.user).toMatchObject({ email: credentials.email })
+
+      const save = { id: registered.id, revision: 0, mutation: randomUUID(), data }
+      const saved = await call("PUT progress", save, {
+        authorization: "Bearer " + token,
+        origin: "https://evil.example.com",
+      })
+      expect(saved.status).toBe(200)
+      expect(saved.body.revision).toBe(1)
+
+      await call("POST logout", { id: registered.id }, registered.cookie)
+      const login = await call("POST login", credentials, { origin: apex, host: "diatonica.com.br" })
+      expect(login.status).toBe(200)
+      expect(login.token).toBeTruthy()
+
+      const recovered = await call("POST recover", {
+        email: credentials.email,
+        password: "nova-senha-segura",
+        code: registered.body.code,
+      })
+      expect(recovered.status).toBe(200)
+      expect((await call("GET session", {}, { cookie: login.cookie })).body.user).toBeNull()
+      expect(
+        (
+          await call("PUT progress", { ...save, revision: 1, mutation: randomUUID() }, {
+            authorization: "Bearer " + login.token,
+          })
+        ).status
+      ).toBe(401)
+
+      const tampered = token.slice(0, -2) + (token.endsWith("ab") ? "cd" : "ab")
+      expect(
+        (await call("PUT progress", { ...save, revision: 1, mutation: randomUUID() }, { authorization: "Bearer " + tampered }))
+          .status
+      ).toBe(401)
+
+      const expired = signJwt(registered.id, "irrelevant", Date.now() - 40 * 86400 * 1000)
+      expect(
+        (await call("PUT progress", { ...save, revision: 1, mutation: randomUUID() }, { authorization: "Bearer " + expired }))
+          .status
+      ).toBe(401)
     } finally {
       api.close()
     }
@@ -155,7 +285,7 @@ describe("contas da Diatônica", () => {
     }
   })
 
-  it("restaura o progresso após reiniciar, troca senha, invalida sessões e usa o código uma única vez", async () => {
+  it("restaura o progresso após reiniciar, troca senha, invalida JWTs antigos e usa o código uma única vez", async () => {
     const dir = mkdtempSync(join(tmpdir(), "tonica-test-"))
     const file = join(dir, "account.sqlite")
     let api = createApi(file, origin)

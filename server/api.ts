@@ -1,12 +1,12 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto"
-import type { Client, InStatement, InValue, ResultSet } from "@libsql/client"
+import type { Client, InStatement, ResultSet } from "@libsql/client"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { privateLibrary } from "./private-library.ts"
 import { ZodError } from "zod"
 import * as schema from "./schema.ts"
 import type { Session, User } from "./schema.ts"
+import { jwtSigningSecret, lifetimeSeconds, passwordVersion, signJwt, verifyJwt } from "./jwt.ts"
 
-const lifetime = 30 * 86400
 const maxBody = 4 * 1024 * 1024
 const secret = () => randomBytes(24).toString("base64url")
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -180,12 +180,13 @@ function account(row: Row): User {
   const { id, name, email, target } = row
   return { id, name, email, target, ...(isAdmin(id) ? { admin: true } : {}) }
 }
-function session(row: Row): Session {
+function session(row: Row, token?: string): Session {
   return {
     user: account(row),
     revision: row.revision,
     mutation: row.mutation,
     data: row.data ? JSON.parse(row.data) : null,
+    ...(token ? { token } : {}),
   }
 }
 
@@ -193,10 +194,49 @@ function firstUser(result: ResultSet) {
   return result.rows[0] as unknown as Row | undefined
 }
 
-const owner = "(SELECT owner FROM sessions WHERE hash=? AND expires>?)"
+/** Accept the configured public origin and its www/apex twin. */
+export function allowedOrigins(origin?: string, host?: string) {
+  const allowed = new Set<string>()
+  if (origin) {
+    allowed.add(origin)
+    try {
+      const url = new URL(origin)
+      const twin = url.hostname.startsWith("www.")
+        ? url.hostname.slice(4)
+        : url.hostname.includes(".")
+          ? "www." + url.hostname
+          : ""
+      if (twin) allowed.add(url.protocol + "//" + twin)
+    } catch {
+      // Ignore malformed configured origins; callers still fail closed.
+    }
+  }
+  if (host && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)) {
+    allowed.add("http://" + host)
+    allowed.add("https://" + host)
+  }
+  return allowed
+}
+
+function readBearer(req: IncomingMessage) {
+  const header = req.headers.authorization
+  if (!header?.startsWith("Bearer ")) return
+  const token = header.slice("Bearer ".length).trim()
+  return token || undefined
+}
+
+function readCookieToken(req: IncomingMessage, cookie: string) {
+  return req.headers.cookie
+    ?.split(/;\s*/)
+    .find((v) => v.startsWith(cookie + "="))
+    ?.slice(cookie.length + 1)
+}
+
 type Options = { origin?: string; ready?: Promise<void>; vercel?: boolean }
 
 export function accountApi(db: Client, { origin, ready, vercel }: Options) {
+  // Touch the signing secret once so production misconfig surfaces early in process logs, not per-request.
+  jwtSigningSecret()
   const secure = origin?.startsWith("https://")
   const cookie = secure ? "__Host-tonica" : "tonica-session"
 
@@ -218,23 +258,25 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
 
   async function route(req: IncomingMessage, res: ServerResponse, path: string) {
     const host = req.headers.host
-    const expected = origin ?? "http://" + host
-    // In local mode accept only loopback hosts. For a public proxy pin its HTTPS origin explicitly.
+    const allowed = allowedOrigins(origin, host)
+    const bearer = readBearer(req)
+    // Local mode without TONICA_ORIGIN accepts only loopback hosts.
     if (!origin && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host ?? ""))
       throw new Problem(403, "ORIGIN_REQUIRED")
-    if (
-      req.headers["sec-fetch-site"] === "cross-site" ||
-      (req.headers.origin && req.headers.origin !== expected) ||
-      (req.method !== "GET" && req.headers.origin !== expected)
-    )
-      throw new Problem(403, "INVALID_ORIGIN")
-    const token = req.headers.cookie
-      ?.split(/;\s*/)
-      .find((v) => v.startsWith(cookie + "="))
-      ?.slice(cookie.length + 1)
-    const hash = digest(token ?? "")
 
-    const auth = (): InValue[] => [hash, Date.now()]
+    // Cookie CSRF: allow configured origin, www/apex twin, loopback, and same-site fetches.
+    // Bearer tokens are for intentional API clients and skip Origin matching.
+    if (!bearer) {
+      const site = req.headers["sec-fetch-site"]
+      const reqOrigin = req.headers.origin
+      const crossSite = site === "cross-site"
+      const originBlocked = !!reqOrigin && !allowed.has(reqOrigin)
+      const mutationMissingOrigin = req.method !== "GET" && !reqOrigin && site !== "same-origin" && site !== "same-site" && site !== "none"
+      if (crossSite || originBlocked || mutationMissingOrigin) throw new Problem(403, "INVALID_ORIGIN")
+    }
+
+    const token = bearer || readCookieToken(req, cookie)
+
     const lookup = async (email: string) =>
       firstUser(
         await db.execute({
@@ -244,7 +286,16 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       )
     async function current() {
       if (!token) return
-      return firstUser(await db.execute({ sql: "SELECT * FROM users WHERE id=" + owner, args: auth() }))
+      const claims = verifyJwt(token)
+      if (!claims) return
+      const user = firstUser(
+        await db.execute({
+          sql: "SELECT * FROM users WHERE id=?",
+          args: [claims.sub],
+        })
+      )
+      if (!user || passwordVersion(user.password) !== claims.pv) return
+      return user
     }
     async function requireOwner(id: string) {
       const user = await current()
@@ -258,28 +309,14 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
           "=" +
           value +
           "; HttpOnly; SameSite=Lax; Path=/; Max-Age=" +
-          (value ? lifetime : 0) +
+          (value ? lifetimeSeconds : 0) +
           (secure ? "; Secure" : "")
       )
     }
 
-    // Batch the account change and session rotation. The password condition also
-    // guards against a reset while scrypt was running in a different request.
     async function start(id: string, password: string, code?: string, changes: InStatement[] = []) {
-      const key = secret()
-      const now = Date.now()
       const results = await db.batch([
         ...changes,
-        { sql: "DELETE FROM sessions WHERE expires<=?", args: [now] },
-        {
-          sql: `INSERT INTO sessions(hash,owner,expires)
-              SELECT ?,id,? FROM users WHERE id=? AND password=?`,
-          args: [digest(key), now + lifetime * 1000, id, password],
-        },
-        {
-          sql: "DELETE FROM sessions WHERE hash=? AND EXISTS (SELECT 1 FROM sessions WHERE hash=?)",
-          args: [hash, digest(key)],
-        },
         { sql: "SELECT * FROM users WHERE id=? AND password=?", args: [id, password] },
       ])
       const row = firstUser(results[results.length - 1])
@@ -287,8 +324,9 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
         if (path === "POST /api/register") throw new Problem(409, "EMAIL_EXISTS")
         throw unauthorized()
       }
-      setCookie(key)
-      return { ...session(row), code }
+      const jwt = signJwt(row.id, row.password)
+      setCookie(jwt)
+      return { ...session(row, jwt), code }
     }
     await ready
     if (path === "GET /api/library") {
@@ -342,14 +380,8 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       const code = secret()
       return start(row.id, encoded, code, [
         {
-          sql:
-            "UPDATE users SET password=?, recovery=? WHERE id=? AND password=?" +
-            (recovery ? "" : " AND id=" + owner),
-          args: [encoded, digest(code), row.id, row.password, ...(recovery ? [] : auth())],
-        },
-        {
-          sql: "DELETE FROM sessions WHERE owner=? AND EXISTS (SELECT 1 FROM users WHERE id=? AND password=?)",
-          args: [row.id, row.id, encoded],
+          sql: "UPDATE users SET password=?, recovery=? WHERE id=? AND password=?",
+          args: [encoded, digest(code), row.id, row.password],
         },
         { sql: "DELETE FROM attempts WHERE bucket=?", args: [digest("login:" + row.email)] },
       ])
@@ -357,7 +389,6 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
     if (path === "POST /api/logout") {
       const row = await current()
       if (row && row.id !== schema.logout.parse(input).id) throw unauthorized()
-      if (row) await db.execute({ sql: "DELETE FROM sessions WHERE hash=?", args: [hash] })
       setCookie("")
       return { ok: true }
     }
@@ -367,8 +398,8 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
       const row = await requireOwner(id)
       if (!(await matches(password, row.password))) throw invalid()
       const deleted = await db.execute({
-        sql: "DELETE FROM users WHERE id=? AND password=? AND id=" + owner,
-        args: [id, row.password, ...auth()],
+        sql: "DELETE FROM users WHERE id=? AND password=?",
+        args: [id, row.password],
       })
       if (!deleted.rowsAffected) throw unauthorized()
       setCookie("")
@@ -376,10 +407,10 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
     }
     if (path === "PUT /api/profile") {
       const { id, name, target } = schema.profileUpdate.parse(input)
+      await requireOwner(id)
       const updated = await db.execute({
-        sql:
-          "UPDATE users SET name=?,target=? WHERE id=? AND id=" + owner + " RETURNING id,name,email,target",
-        args: [name, target, id, ...auth()],
+        sql: "UPDATE users SET name=?,target=? WHERE id=? RETURNING id,name,email,target",
+        args: [name, target, id],
       })
       if (!updated.rows.length) throw unauthorized()
       return account(firstUser(updated)!)
@@ -387,11 +418,10 @@ export function accountApi(db: Client, { origin, ready, vercel }: Options) {
     if (path === "PUT /api/progress") {
       if (!token) throw unauthorized()
       const { id, revision, mutation, data } = schema.progress.parse(input)
+      await requireOwner(id)
       const result = await db.execute({
-        sql:
-          "UPDATE users SET data=?,mutation=?,revision=revision+1 WHERE id=? AND revision=? AND mutation IS NOT ? AND id=" +
-          owner,
-        args: [JSON.stringify(data), mutation, id, revision, mutation, ...auth()],
+        sql: "UPDATE users SET data=?,mutation=?,revision=revision+1 WHERE id=? AND revision=? AND mutation IS NOT ?",
+        args: [JSON.stringify(data), mutation, id, revision, mutation],
       })
       if (result.rowsAffected) return { revision: revision + 1 }
       const row = await requireOwner(id)
